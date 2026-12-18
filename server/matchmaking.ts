@@ -176,7 +176,7 @@ export function computeCompatibility(
     return { compatible: false, score: 0, reasons: [] };
   }
 
-  const minThreshold = stage === 0 ? 45 : stage === 1 ? 30 : stage === 2 ? 18 : 1;
+  const minThreshold = stage === 0 ? 45 : stage === 1 ? 30 : stage === 2 ? 10 : 1;
   if (score < minThreshold) {
     return { compatible: false, score, reasons };
   }

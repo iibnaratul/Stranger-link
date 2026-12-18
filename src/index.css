@@ -1,25 +1,39 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Outfit", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", "Hind Siliguri", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
   color-scheme: dark;
-  --bg-oled: #050507;
-  --surface-graphite: #101115;
-  --surface-elevated: #17181f;
-  --border-hairline: rgba(255, 255, 255, 0.08);
-  --accent-violet: #8b5cf6;
-  --accent-blue: #3b82f6;
+  /* Warm Dark colour identity */
+  --bg: #12100e;
+  --surface: #1b1815;
+  --surface-elevated: #24201c;
+  --accent-connection: #f5b544;
+  --accent-connection-hover: #f8c464;
+  --accent-connection-soft: rgba(245, 181, 68, 0.14);
+  --text-primary: #f5f1eb;
+  --text-muted: #aba397;
+  --bubble-own: #352712;
+  --bubble-own-border: rgba(245, 181, 68, 0.34);
+  --bubble-stranger: #24201c;
+  --danger: #e5484d;
+  --border-hairline: rgba(245, 241, 235, 0.09);
+
+  /* Legacy aliases kept for compatibility */
+  --bg-oled: var(--bg);
+  --surface-graphite: var(--surface);
+  --accent-violet: var(--accent-connection);
+  --accent-blue: var(--accent-connection);
 }
 
 html,
 body {
-  background-color: var(--bg-oled);
-  color: #f4f4f6;
+  background-color: var(--bg);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   letter-spacing: 0.01em;
   overflow-x: hidden;
@@ -40,7 +54,78 @@ body {
   -webkit-touch-callout: none;
 }
 
+/* Subtle CSS-only ambient drifting dots / stars for the landing canvas */
+.ambient-stars {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(245, 181, 68, 0.07) 0%, transparent 38%),
+    radial-gradient(circle at 82% 72%, rgba(245, 181, 68, 0.05) 0%, transparent 42%);
+}
+
+.ambient-stars::before,
+.ambient-stars::after {
+  content: "";
+  position: absolute;
+  inset: -40px;
+  background-repeat: repeat;
+  will-change: transform, opacity;
+}
+
+.ambient-stars::before {
+  background-image:
+    radial-gradient(1.5px 1.5px at 24px 36px, rgba(245, 181, 68, 0.45), transparent),
+    radial-gradient(1px 1px at 90px 120px, rgba(245, 241, 235, 0.25), transparent),
+    radial-gradient(1.5px 1.5px at 170px 60px, rgba(245, 181, 68, 0.35), transparent),
+    radial-gradient(1px 1px at 220px 190px, rgba(245, 241, 235, 0.2), transparent);
+  background-size: 260px 240px;
+  opacity: 0.7;
+  animation: ambientDriftSlow 46s linear infinite;
+}
+
+.ambient-stars::after {
+  background-image:
+    radial-gradient(1.2px 1.2px at 48px 80px, rgba(245, 241, 235, 0.22), transparent),
+    radial-gradient(1.8px 1.8px at 140px 160px, rgba(245, 181, 68, 0.3), transparent),
+    radial-gradient(1px 1px at 210px 40px, rgba(245, 241, 235, 0.18), transparent);
+  background-size: 310px 290px;
+  opacity: 0.55;
+  animation: ambientDriftReverse 64s linear infinite;
+}
+
+@keyframes ambientDriftSlow {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(18px, -22px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ambientDriftReverse {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-16px, 20px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .ambient-stars::before,
+  .ambient-stars::after {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {
@@ -50,4 +135,3 @@ body {
     scroll-behavior: auto !important;
   }
 }
-

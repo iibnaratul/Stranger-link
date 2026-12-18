@@ -1,32 +1,169 @@
 /**
  * Helpers for ephemeral conversation controls:
- * - Pre-send personal information advisory warnings (runs strictly on-device).
+ * - Pre-send personal information advisory warnings (English & Bangla digits, bKash/Nagad,
+ *   Facebook/Instagram links, email, phone, and address heuristics — runs strictly on-device).
+ * - Progressive spam / link-flood cooldown guard (zero content stored beyond short memory window).
+ * - Share text & URL builders (Facebook / WhatsApp).
  * - Conversation timer formatting.
  * - Optional gentle notification sound using Web Audio (zero external assets).
  */
+
+import type { UiLocale } from './i18n';
 
 export interface PersonalInfoWarning {
   detected: boolean;
   reasons: string[];
 }
 
+const BANGLA_DIGIT_MAP: Record<string, string> = {
+  '০': '0',
+  '১': '1',
+  '২': '2',
+  '৩': '3',
+  '৪': '4',
+  '৫': '5',
+  '৬': '6',
+  '৭': '7',
+  '৮': '8',
+  '৯': '9',
+};
+
+export function normalizeBanglaDigits(input: string): string {
+  return (input || '').replace(/[০-৯]/g, (ch) => BANGLA_DIGIT_MAP[ch] ?? ch);
+}
+
 const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
-const PHONE_RE = /(?:\+?\d[\d\s\-()]{7,}\d)/;
+const BD_MOBILE_OR_BKASH_RE = /(?:\+?880[\s\-()]?1[3-9]\d{2}[\s\-()]?\d{6}|\b01[3-9](?:[\s\-]?\d){8}\b)/;
+const GENERIC_PHONE_RE = /(?:\+?\d[\d\s\-()]{7,}\d)/;
+const BKASH_KEYWORD_RE = /\b(bkash|b-kash|nagad|rocket|বিকাশ|নগদ|রকেট)\b/i;
+const SOCIAL_LINK_RE =
+  /(?:https?:\/\/)?(?:www\.|m\.|mbasic\.)?(?:facebook\.com|fb\.com|fb\.me|instagram\.com|instagr\.am)\/\S+/i;
 const URL_RE = /(?:https?:\/\/|www\.)\S+/i;
+const ADDRESS_RE =
+  /(?:\b(?:house|flat|apt|apartment|road|rd|sector|block|lane|thana|upazila|district|zip\s*code|postal\s*code)\b[\s:#.,-]*[\w\d/-]+|(?:বাসা|ফ্ল্যাট|রোড|সেক্টর|ব্লক|থানা|জেলা|গ্রাম|ডাকঘর)\s*[:#\-]?\s*[\u0980-\u09FF\w\d]+)/i;
 
 export function detectPersonalInfoBeforeSend(text: string): PersonalInfoWarning {
   const sample = (text || '').trim();
   if (!sample) return { detected: false, reasons: [] };
 
+  const normalized = normalizeBanglaDigits(sample);
   const reasons: string[] = [];
+
   if (EMAIL_RE.test(sample)) reasons.push('email address');
-  if (PHONE_RE.test(sample)) reasons.push('phone number');
-  if (URL_RE.test(sample)) reasons.push('external link');
+
+  const hasBdMobile = BD_MOBILE_OR_BKASH_RE.test(normalized);
+  const hasBkashHint = BKASH_KEYWORD_RE.test(sample);
+  if (hasBdMobile && hasBkashHint) {
+    reasons.push('bKash / mobile wallet number');
+  } else if (hasBdMobile) {
+    reasons.push('phone / bKash number');
+  } else if (GENERIC_PHONE_RE.test(normalized)) {
+    reasons.push('phone number');
+  } else if (hasBkashHint && /\d{4,}/.test(normalized)) {
+    reasons.push('bKash / wallet number');
+  }
+
+  if (SOCIAL_LINK_RE.test(sample)) {
+    reasons.push('Facebook / Instagram link');
+  } else if (URL_RE.test(sample)) {
+    reasons.push('external link');
+  }
+
+  if (ADDRESS_RE.test(sample)) {
+    reasons.push('home address');
+  }
 
   return {
     detected: reasons.length > 0,
     reasons,
   };
+}
+
+/**
+ * Progressive auto-throttle for outgoing messages:
+ * - Blocks/cools repeated identical messages and link flooding.
+ * - Keeps only volatile timestamps and short normalized hashes in memory.
+ */
+export interface SpamCheckResult {
+  allowed: boolean;
+  cooldownSec: number;
+  reason?: string;
+}
+
+const LINK_EXTRACT_RE = /(?:https?:\/\/|www\.|fb\.com|facebook\.com|instagram\.com|t\.me\/)\S+/gi;
+
+export class MessageSpamGuard {
+  private history: Array<{ fingerprint: string; ts: number; hasLink: boolean }> = [];
+  private strikes = 0;
+  private cooldownUntil = 0;
+
+  check(text: string, now = Date.now()): SpamCheckResult {
+    if (now < this.cooldownUntil) {
+      return {
+        allowed: false,
+        cooldownSec: Math.ceil((this.cooldownUntil - now) / 1000),
+        reason: 'Auto-throttle cooldown active',
+      };
+    }
+
+    const normalized = text.trim().toLowerCase().replace(/\s+/g, ' ');
+    const hasLink = LINK_EXTRACT_RE.test(normalized);
+    LINK_EXTRACT_RE.lastIndex = 0;
+
+    this.history = this.history.filter((entry) => now - entry.ts < 30_000);
+    const identicalCount = this.history.filter((e) => e.fingerprint === normalized).length;
+    const recentLinkCount = this.history.filter((e) => e.hasLink).length;
+
+    let violation: string | null = null;
+    if (normalized.length > 0 && identicalCount >= 2) {
+      violation = 'repeated identical messages';
+    } else if (hasLink && recentLinkCount >= 3) {
+      violation = 'rapid link flooding';
+    } else if (this.history.length >= 14) {
+      violation = 'sending too rapidly';
+    }
+
+    if (violation) {
+      this.strikes += 1;
+      const cooldownSec = Math.min(30, 3 * Math.pow(2, this.strikes - 1));
+      this.cooldownUntil = now + cooldownSec * 1000;
+      return { allowed: false, cooldownSec, reason: violation };
+    }
+
+    this.history.push({ fingerprint: normalized, ts: now, hasLink });
+    if (this.strikes > 0 && this.history.length <= 2) {
+      this.strikes -= 1;
+    }
+    return { allowed: true, cooldownSec: 0 };
+  }
+
+  reset(): void {
+    this.history = [];
+    this.strikes = 0;
+    this.cooldownUntil = 0;
+  }
+}
+
+export function formatShareText(locale: UiLocale, onlineCount: number | null): string {
+  const hasCount = typeof onlineCount === 'number' && onlineCount > 0;
+  if (locale === 'en') {
+    return hasCount
+      ? `Late night and want to talk to someone real? ${onlineCount} people online right now on STRANGER//LINK — no accounts, end-to-end encrypted, chats vanish when you leave.`
+      : `Late night and want to talk to someone real? Try STRANGER//LINK — no accounts, end-to-end encrypted, chats vanish when you leave.`;
+  }
+  return hasCount
+    ? `রাত জেগে আড্ডা দেওয়ার কেউ আছে? এখনই ${onlineCount.toLocaleString()} জন অনলাইনে আছে STRANGER//LINK-এ! কোনো অ্যাকাউন্ট না, কোনো নাম না — শুধু কথা।`
+    : `রাত জেগে আড্ডা দেওয়ার কেউ আছে? কোনো অ্যাকাউন্ট না, কোনো নাম না — শুধু কথা। এখনই ট্রাই করো STRANGER//LINK!`;
+}
+
+export function buildShareUrls(text: string, appUrl: string): {
+  whatsapp: string;
+  facebook: string;
+} {
+  const safeUrl = appUrl || 'https://stranger-link.onrender.com';
+  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${text}\n${safeUrl}`)}`;
+  const facebook = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(safeUrl)}&quote=${encodeURIComponent(text)}`;
+  return { whatsapp, facebook };
 }
 
 export function formatElapsedTime(totalSeconds: number): string {

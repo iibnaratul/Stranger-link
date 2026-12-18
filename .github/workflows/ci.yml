@@ -28,13 +28,13 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Type-check
-        run: npm run lint
+        run: bun run lint
 
       - name: Run unit and integration tests
-        run: npm test
+        run: bun run test
 
       - name: Build frontend and PWA
-        run: npm run build
+        run: bun run build
 
       - name: Build backend production bundle
-        run: npm run build:server
+        run: bun run build:server

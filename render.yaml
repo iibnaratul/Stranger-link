@@ -6,8 +6,8 @@ services:
     runtime: node
     plan: free
     numInstances: 1
-    buildCommand: npm install && npm run build && npm run build:server
-    startCommand: npm run start:prod
+    buildCommand: bun install --frozen-lockfile && bun run build && bun run build:server
+    startCommand: bun run start:prod
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:

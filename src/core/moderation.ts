@@ -1,4 +1,5 @@
 import type { ModerationResult } from './types';
+import { normalizeBanglaDigits } from './conversationControls';
 
 const ENGLISH_THREAT_PATTERNS = [
   /\b(kill you|murder you|hurt you|stab you|doxx|swat you|i will find you)\b/i,
@@ -14,7 +15,8 @@ const BANGLISH_MODERATION_PATTERNS = [
   /\b(mere felbo|khun korbo|bokachoda|khanki|magi|chuda|chudi|baler|haramjada|nude pathao|nangta chobi|sex korba|body dekhao)\b/i,
 ];
 
-const URL_PATTERN = /\b((https?:\/\/|www\.)[^\s/$.?#].[^\s]*|t\.me\/[^\s]+|bit\.ly\/[^\s]+|tinyurl\.com\/[^\s]+)\b/i;
+const URL_PATTERN =
+  /\b((https?:\/\/|www\.)[^\s/$.?#].[^\s]*|t\.me\/[^\s]+|bit\.ly\/[^\s]+|tinyurl\.com\/[^\s]+|(?:facebook|fb|instagram)\.(?:com|me)\/[^\s]+)\b/i;
 
 const PHONE_PATTERN = /(?:\+?880\s?1[3-9]\d{2}[-\s]?\d{6}|\b01[3-9]\d{2}[-\s]?\d{6}\b|\+\d{1,3}[\s.-]?\(?\d{2,4}\)?[\s.-]?\d{3,4}[\s.-]?\d{3,5})/g;
 
@@ -89,7 +91,7 @@ export function moderateText(
     if (severity === 'none') severity = level === 'strict' ? 'warning' : 'advisory';
   }
 
-  const phoneMatches = trimmed.match(PHONE_PATTERN);
+  const phoneMatches = normalizeBanglaDigits(trimmed).match(PHONE_PATTERN);
   if (phoneMatches && phoneMatches.length > 0) {
     categories.push('Phone Number');
     matches.push(phoneMatches[0]);

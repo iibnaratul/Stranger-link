@@ -32,6 +32,8 @@ import {
   NetworkHealthTracker,
   type NetworkHealthSnapshot,
 } from './networkHealth';
+import { MessageSpamGuard } from './conversationControls';
+import { FEATURED_STARTERS, SessionIcebreakerPicker } from './icebreakers';
 import type {
   ClientSignalMessage,
   EphemeralMessage,
@@ -92,6 +94,35 @@ export interface SessionSnapshot {
   globalStats: GlobalPresenceStats | null;
   presenceStatus: 'connecting' | 'live' | 'unavailable';
   networkHealth: NetworkHealthSnapshot;
+  icebreakers: string[];
+  rematch: {
+    rematchId: string;
+    rematchToken: string;
+    expiresAt: number;
+    status: 'idle' | 'waiting' | 'peer_requested' | 'expired';
+  } | null;
+  completedChatsCount: number;
+  serverWakingUp: boolean;
+  spamCooldownSec: number;
+  skipCooldownSec: number;
+}
+
+const COMPLETED_CHAT_KEY = 'strangerlink_completed_chat_v1';
+function readHasCompletedChat(): number {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return 0;
+    return window.localStorage.getItem(COMPLETED_CHAT_KEY) === '1' ? 1 : 0;
+  } catch {
+    return 0;
+  }
+}
+function saveHasCompletedChat(): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(COMPLETED_CHAT_KEY, '1');
+  } catch {
+    // ignore storage restrictions
+  }
 }
 
 type InnerWirePacket =
@@ -181,6 +212,12 @@ export class SessionManager {
   private activeReconnectInFlight = false;
   private onlineHandler: (() => void) | null = null;
   private offlineHandler: (() => void) | null = null;
+  private icebreakerPicker = new SessionIcebreakerPicker();
+  private spamGuard = new MessageSpamGuard();
+  private activeResumeToken = '';
+  private wakingTimer: ReturnType<typeof setTimeout> | null = null;
+  private spamCooldownTimer: ReturnType<typeof setInterval> | null = null;
+  private hasEverConnected = false;
 
   private state: SessionSnapshot;
 
@@ -294,6 +331,12 @@ export class SessionManager {
       globalStats: this.state?.globalStats ?? null,
       presenceStatus: this.state?.presenceStatus ?? 'connecting',
       networkHealth: this.healthTracker.getSnapshot(),
+      icebreakers: [],
+      rematch: null,
+      completedChatsCount: this.state?.completedChatsCount ?? readHasCompletedChat(),
+      serverWakingUp: this.state?.serverWakingUp ?? false,
+      spamCooldownSec: 0,
+      skipCooldownSec: 0,
     };
   }
 
@@ -487,6 +530,15 @@ export class SessionManager {
       this.healthTracker.setWsState('connecting');
       this.emitHealth();
       let settled = false;
+      if (!this.hasEverConnected && !this.wakingTimer) {
+        this.wakingTimer = setTimeout(() => {
+          this.wakingTimer = null;
+          if (!this.hasEverConnected && !this.disposed) {
+            this.state = { ...this.state, serverWakingUp: true };
+            this.emit();
+          }
+        }, 2_200);
+      }
 
       const timeout = setTimeout(() => {
         if (!settled && ws.readyState !== WebSocket.OPEN) {
@@ -495,19 +547,25 @@ export class SessionManager {
           ws.close();
           reject(new Error('Signaling connection timed out.'));
         }
-      }, 10_000);
+      }, 12_000);
 
       ws.onopen = () => {
         if (settled) return;
         settled = true;
         clearTimeout(timeout);
+        if (this.wakingTimer) {
+          clearTimeout(this.wakingTimer);
+          this.wakingTimer = null;
+        }
+        this.hasEverConnected = true;
         this.connectPromise = null;
         this.recoveryManager.reset();
         this.presenceReconnectAttempts = 0;
         this.clearPresenceReconnectTimer();
         this.healthTracker.setOffline(false);
         this.healthTracker.setWsState('open');
-        this.emitHealth();
+        this.state = { ...this.state, serverWakingUp: false, networkHealth: this.healthTracker.getSnapshot() };
+        this.emit();
         this.startPingLoop();
         this.sendSignal({ type: 'presence:register', presenceKey: this.tabPresence.getToken() });
         resolve();
@@ -587,7 +645,15 @@ export class SessionManager {
     this.activeReconnectInFlight = true;
     try {
       await this.connectWebSocket();
-      if (this.state.lifecycle === 'RECONNECTING' && this.lastPreferences && !this.state.roomId) {
+      if (this.state.lifecycle === 'RECONNECTING' && this.state.roomId && this.activeResumeToken) {
+        this.sendSignal({
+          type: 'session:resume',
+          roomId: this.state.roomId,
+          resumeToken: this.activeResumeToken,
+        });
+        this.state = { ...this.state, statusBanner: 'Restoring match...' };
+        this.emit();
+      } else if (this.state.lifecycle === 'RECONNECTING' && this.lastPreferences && !this.state.roomId) {
         this.sendSignal({
           type: 'queue:join',
           clientToken: this.clientToken,
@@ -722,6 +788,16 @@ export class SessionManager {
       case 'match:found': {
         this.relaySeq = 0;
         this.transportKind = 'none';
+        this.activeResumeToken = msg.resumeToken || '';
+        this.spamGuard.reset();
+        const isFirstEver = this.icebreakerPicker.getUsedCount() === 0;
+        const starters = isFirstEver
+          ? [...FEATURED_STARTERS]
+          : this.icebreakerPicker.pickThree();
+        if (isFirstEver) {
+          // Ensure featured trio won't repeat later in this session
+          this.icebreakerPicker.pickThree();
+        }
         this.state = {
           ...this.createEmptySnapshot(),
           connectionId: this.state.connectionId,
@@ -733,6 +809,8 @@ export class SessionManager {
           compatibilityScore: msg.compatibilityScore,
           compatibilityReasons: msg.compatibilityReasons,
           gameState: createInitialGameState(msg.role === 'initiator'),
+          icebreakers: starters,
+          rematch: null,
         };
         this.emit();
 
@@ -814,26 +892,110 @@ export class SessionManager {
         break;
       }
 
+      case 'session:peer_reconnecting': {
+        if (msg.roomId !== this.state.roomId) return;
+        this.state = {
+          ...this.state,
+          statusBanner: `Peer network dropped — holding the room for ${msg.graceSec}s…`,
+        };
+        this.emit();
+        break;
+      }
+
+      case 'session:peer_resumed': {
+        if (msg.roomId !== this.state.roomId) return;
+        this.state = {
+          ...this.state,
+          lifecycle: 'ACTIVE',
+          statusBanner: null,
+        };
+        this.emit();
+        break;
+      }
+
+      case 'session:resumed': {
+        if (msg.roomId !== this.state.roomId) return;
+        this.state = {
+          ...this.state,
+          lifecycle: 'ACTIVE',
+          statusBanner: null,
+        };
+        this.emit();
+        break;
+      }
+
+      case 'session:rematch_status': {
+        if (!this.state.rematch || this.state.rematch.rematchId !== msg.rematchId) return;
+        this.state = {
+          ...this.state,
+          rematch: {
+            ...this.state.rematch,
+            status: msg.status,
+          },
+        };
+        this.emit();
+        break;
+      }
+
       case 'session:ended': {
         if (msg.roomId && this.state.roomId && msg.roomId !== this.state.roomId) return;
+        const hadMessages = this.state.messages.length > 0;
+        if (hadMessages || msg.reason === 'peer_left') {
+          saveHasCompletedChat();
+        }
+        const nextCompleted =
+          Math.max(this.state.completedChatsCount, readHasCompletedChat()) + 1;
         const reasonLabel =
           msg.reason === 'panic'
             ? 'Peer triggered Panic Exit. Session and keys destroyed.'
             : msg.reason === 'blocked'
               ? 'Session terminated.'
-              : 'Stranger disconnected. Ephemeral session cleared.';
+              : 'Stranger left. Ephemeral session cleared.';
+        this.activeResumeToken = '';
         this.cleanupSessionResourcesOnly();
         this.state = {
           ...this.createEmptySnapshot(),
           connectionId: this.state.connectionId,
           lifecycle: 'TERMINATED',
           endedReason: reasonLabel,
+          completedChatsCount: nextCompleted,
+          rematch:
+            msg.rematchId && msg.rematchToken && msg.rematchExpiresAt
+              ? {
+                  rematchId: msg.rematchId,
+                  rematchToken: msg.rematchToken,
+                  expiresAt: msg.rematchExpiresAt,
+                  status: 'idle',
+                }
+              : null,
         };
         this.emit();
         break;
       }
 
       case 'error': {
+        if (msg.code === 'SKIP_RATE_LIMITED') {
+          this.state = {
+            ...this.state,
+            lifecycle: 'IDLE',
+            skipCooldownSec: msg.cooldownSec || 5,
+            statusBanner: msg.message,
+          };
+          this.emit();
+          break;
+        }
+        if (msg.code === 'RESUME_EXPIRED' || msg.code === 'RESUME_PEER_GONE') {
+          this.activeResumeToken = '';
+          this.cleanupSessionResourcesOnly();
+          this.state = {
+            ...this.createEmptySnapshot(),
+            connectionId: this.state.connectionId,
+            lifecycle: 'TERMINATED',
+            endedReason: msg.message,
+          };
+          this.emit();
+          break;
+        }
         this.state = {
           ...this.state,
           statusBanner: msg.message,
@@ -868,7 +1030,13 @@ export class SessionManager {
     const wireString = JSON.stringify({ channel: encChannel, envelope });
     if (this.webrtc.isDataChannelOpen()) {
       const sent = await this.webrtc.sendData(wireString);
-      if (sent) return true;
+      if (sent) {
+        if (packet.kind === 'chat') {
+          // Lightweight privacy-safe aggregate counter ping (zero content)
+          this.sendSignal({ type: 'session:counter_msg', roomId: this.state.roomId });
+        }
+        return true;
+      }
     }
 
     if (this.ws && this.ws.readyState === WebSocket.OPEN && wireString.length < 30_000) {
@@ -936,11 +1104,16 @@ export class SessionManager {
           reactions: [],
           moderationFlag: mod.flagged ? mod : undefined,
         };
+        const nextMessages = [...this.state.messages, msg];
+        const hasBothExchanged =
+          nextMessages.some((m) => m.sender === 'self') &&
+          nextMessages.some((m) => m.sender === 'peer');
         this.state = {
           ...this.state,
           peerTyping: false,
           unreadCount: this.state.unreadCount + 1,
-          messages: [...this.state.messages, msg],
+          messages: nextMessages,
+          icebreakers: hasBothExchanged ? [] : this.state.icebreakers,
         };
         this.emit();
         void this.sendEncryptedPacket('text', { kind: 'receipt', msgId: packet.id, state: 'read' });
@@ -1109,9 +1282,17 @@ export class SessionManager {
     text: string,
     expiration: ExpirationPreset,
     replyTo?: EphemeralMessage,
-  ): Promise<void> {
+  ): Promise<{ ok: boolean; cooldownSec?: number; reason?: string }> {
     const clean = text.trim();
-    if (!clean || !this.cryptoCtx || this.state.lifecycle !== 'ACTIVE') return;
+    if (!clean || !this.cryptoCtx || this.state.lifecycle !== 'ACTIVE') {
+      return { ok: false };
+    }
+
+    const spamRes = this.spamGuard.check(clean);
+    if (!spamRes.allowed) {
+      this.startSpamCooldownCountdown(spamRes.cooldownSec);
+      return { ok: false, cooldownSec: spamRes.cooldownSec, reason: spamRes.reason };
+    }
 
     const id = crypto.randomUUID();
     const now = Date.now();
@@ -1133,10 +1314,16 @@ export class SessionManager {
       moderationFlag: mod.flagged ? mod : undefined,
     };
 
+    const nextMessages = [...this.state.messages, localMsg];
+    const hasBothExchanged =
+      nextMessages.some((m) => m.sender === 'self') &&
+      nextMessages.some((m) => m.sender === 'peer');
+
     this.state = {
       ...this.state,
       unreadCount: 0,
-      messages: [...this.state.messages, localMsg],
+      messages: nextMessages,
+      icebreakers: hasBothExchanged ? [] : this.state.icebreakers,
     };
     this.emit();
 
@@ -1162,6 +1349,44 @@ export class SessionManager {
     if (this.state.messages.length > 0 && this.state.messages.length % 25 === 0) {
       await this.rotateKeysNow();
     }
+    return { ok };
+  }
+
+  private startSpamCooldownCountdown(seconds: number): void {
+    if (this.spamCooldownTimer) clearInterval(this.spamCooldownTimer);
+    this.state = { ...this.state, spamCooldownSec: seconds };
+    this.emit();
+    this.spamCooldownTimer = setInterval(() => {
+      const next = Math.max(0, this.state.spamCooldownSec - 1);
+      this.state = { ...this.state, spamCooldownSec: next };
+      this.emit();
+      if (next <= 0 && this.spamCooldownTimer) {
+        clearInterval(this.spamCooldownTimer);
+        this.spamCooldownTimer = null;
+      }
+    }, 1000);
+  }
+
+  requestRematch(): void {
+    if (!this.state.rematch) return;
+    if (Date.now() >= this.state.rematch.expiresAt) {
+      this.state = {
+        ...this.state,
+        rematch: { ...this.state.rematch, status: 'expired' },
+      };
+      this.emit();
+      return;
+    }
+    this.sendSignal({
+      type: 'session:rematch_request',
+      rematchId: this.state.rematch.rematchId,
+      rematchToken: this.state.rematch.rematchToken,
+    });
+    this.state = {
+      ...this.state,
+      rematch: { ...this.state.rematch, status: 'waiting' },
+    };
+    this.emit();
   }
 
   async sendTyping(isTyping: boolean): Promise<void> {
@@ -1510,11 +1735,19 @@ export class SessionManager {
   }
 
   leaveSession(): void {
+    saveHasCompletedChat();
+    const nextCompleted = Math.max(this.state.completedChatsCount, readHasCompletedChat()) + 1;
     if (this.state.roomId) {
       this.sendSignal({ type: 'session:leave', roomId: this.state.roomId, reason: 'leave' });
     }
+    this.activeResumeToken = '';
     this.cleanupSessionResourcesOnly();
-    this.state = this.createEmptySnapshot();
+    this.state = {
+      ...this.createEmptySnapshot(),
+      lifecycle: 'TERMINATED',
+      endedReason: 'You ended the conversation. Everything was cleared.',
+      completedChatsCount: nextCompleted,
+    };
     this.emit();
   }
 
@@ -1525,7 +1758,10 @@ export class SessionManager {
     } else {
       this.sendSignal({ type: 'queue:cancel' });
     }
+    this.activeResumeToken = '';
     this.safetyManager.clearAllBlocks();
+    this.icebreakerPicker.reset();
+    this.spamGuard.reset();
     this.cleanupSessionResourcesOnly();
     this.clientToken = generateEphemeralClientToken();
     const nextPresenceToken = this.tabPresence.rotateToken();
@@ -1538,6 +1774,14 @@ export class SessionManager {
     this.disposed = true;
     this.clearPresenceReconnectTimer();
     this.stopPingLoop();
+    if (this.wakingTimer) {
+      clearTimeout(this.wakingTimer);
+      this.wakingTimer = null;
+    }
+    if (this.spamCooldownTimer) {
+      clearInterval(this.spamCooldownTimer);
+      this.spamCooldownTimer = null;
+    }
     if (typeof window !== 'undefined') {
       if (this.onlineHandler) window.removeEventListener('online', this.onlineHandler);
       if (this.offlineHandler) window.removeEventListener('offline', this.offlineHandler);

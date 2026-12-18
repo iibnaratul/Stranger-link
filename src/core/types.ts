@@ -189,6 +189,14 @@ export interface GlobalPresenceStats {
   updatedAt: number;
 }
 
+export interface AggregateCounters {
+  totalVisits: number;
+  totalMatches: number;
+  totalMessages: number;
+  peakOnline: number;
+  uptimeSec: number;
+}
+
 export type ClientSignalMessage =
   | {
       type: 'presence:register';
@@ -207,6 +215,9 @@ export type ClientSignalMessage =
     }
   | { type: 'queue:cancel' }
   | { type: 'queue:mode'; matchingMode: MatchingMode }
+  | { type: 'session:resume'; roomId: string; resumeToken: string }
+  | { type: 'session:rematch_request'; rematchId: string; rematchToken: string }
+  | { type: 'session:counter_msg'; roomId: string }
   | { type: 'signal:ecdh'; roomId: string; publicKeyJwk: JsonWebKey }
   | { type: 'signal:offer'; roomId: string; sdp: RTCSessionDescriptionInit }
   | { type: 'signal:answer'; roomId: string; sdp: RTCSessionDescriptionInit }
@@ -251,7 +262,12 @@ export type ServerSignalMessage =
       compatibilityScore: number;
       compatibilityReasons: string[];
       peerAnonToken: string;
+      resumeToken?: string;
     }
+  | { type: 'session:peer_reconnecting'; roomId: string; graceSec: number }
+  | { type: 'session:peer_resumed'; roomId: string }
+  | { type: 'session:resumed'; roomId: string }
+  | { type: 'session:rematch_status'; rematchId: string; status: 'waiting' | 'peer_requested' | 'expired' }
   | { type: 'signal:ecdh'; roomId: string; publicKeyJwk: JsonWebKey }
   | { type: 'signal:offer'; roomId: string; sdp: RTCSessionDescriptionInit }
   | { type: 'signal:answer'; roomId: string; sdp: RTCSessionDescriptionInit }
@@ -268,6 +284,9 @@ export type ServerSignalMessage =
       type: 'session:ended';
       roomId: string;
       reason: 'peer_left' | 'peer_disconnected' | 'panic' | 'blocked' | 'timeout';
+      rematchId?: string;
+      rematchToken?: string;
+      rematchExpiresAt?: number;
     }
-  | { type: 'error'; code: string; message: string }
+  | { type: 'error'; code: string; message: string; cooldownSec?: number }
   | { type: 'pong'; ts: number };

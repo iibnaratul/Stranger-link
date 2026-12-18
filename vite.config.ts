@@ -12,14 +12,14 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'offline.html'],
+        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'offline.html', 'og-preview.png'],
         manifest: {
           id: '/',
           name: 'STRANGER//LINK',
           short_name: 'StrangerLink',
           description: 'Privacy-first ephemeral stranger communication platform.',
-          theme_color: '#050507',
-          background_color: '#050507',
+          theme_color: '#12100E',
+          background_color: '#12100E',
           display: 'standalone',
           start_url: '/',
           scope: '/',

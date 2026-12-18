@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Ban,
   Bell,
   BellOff,
   Camera,
@@ -26,6 +27,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
+import { UI_STRINGS, type UiLocale } from '../core/i18n';
 import type { SessionSnapshot } from '../core/session';
 import type { EphemeralMessage, ExpirationPreset, GameId, SafetySettings } from '../core/types';
 import type { ValidatedMediaKind } from '../core/media';
@@ -46,6 +48,7 @@ const MediaComposerModal = lazy(() =>
 );
 
 interface ChatWorkspaceProps {
+  locale: UiLocale;
   snapshot: SessionSnapshot;
   safetySettings: SafetySettings;
   onSendText: (text: string, expiration: ExpirationPreset, replyTo?: EphemeralMessage) => void;
@@ -72,6 +75,7 @@ interface ChatWorkspaceProps {
   onSelectGame: (id: GameId | null) => void;
   onGameAction: (gameId: GameId, action: string, data: Record<string, unknown>) => void;
   onNextStranger: () => void;
+  onBlockAndLeave: () => void;
   onLeaveSession: () => void;
   onPanicExit: () => void;
   onOpenVerify: () => void;
@@ -82,6 +86,7 @@ interface ChatWorkspaceProps {
 const REACTION_CHOICES = ['👍', '❤️', '😂', '😮', '🙏'];
 
 export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
+  locale,
   snapshot,
   safetySettings,
   onSendText,
@@ -101,6 +106,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   onSelectGame,
   onGameAction,
   onNextStranger,
+  onBlockAndLeave,
   onLeaveSession,
   onPanicExit,
   onOpenVerify,
@@ -122,8 +128,10 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   const [sessionElapsedSec, setSessionElapsedSec] = useState(0);
   const [confirmAction, setConfirmAction] = useState<'next' | 'end' | null>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTypingSentRef = useRef<number>(0);
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const prevMsgCountRef = useRef(0);
+  const strings = UI_STRINGS[locale];
 
   const piiWarning = useMemo(() => detectPersonalInfoBeforeSend(draft), [draft]);
 
@@ -164,9 +172,14 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   const reminderDue =
     reminderMinutes > 0 && !reminderDismissed && sessionElapsedSec >= reminderMinutes * 60;
 
+  // Debounced typing notification for high-latency resilience (260–960ms RTT)
   const handleDraftChange = (val: string) => {
     setDraft(val);
-    onTyping(val.trim().length > 0);
+    const now = Date.now();
+    if (val.trim().length > 0 && now - lastTypingSentRef.current > 1200) {
+      lastTypingSentRef.current = now;
+      onTyping(true);
+    }
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     typingTimeoutRef.current = setTimeout(() => {
       onTyping(false);
@@ -175,11 +188,16 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!draft.trim()) return;
+    if (!draft.trim() || snapshot.spamCooldownSec > 0) return;
     onSendText(draft, expiration, replyTo);
     setDraft('');
     setReplyTo(undefined);
     onTyping(false);
+  };
+
+  const handleIcebreakerTap = (starter: string) => {
+    if (snapshot.spamCooldownSec > 0) return;
+    onSendText(starter, expiration);
   };
 
   const viewerMsg = snapshot.messages.find((m) => m.id === viewerMsgId) || null;
@@ -190,7 +208,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       : snapshot.privacy.transportKind === 'webrtc_relay'
         ? 'TURN Relay'
         : snapshot.privacy.transportKind === 'ws_e2ee_fallback'
-          ? 'E2EE Relay Fallback'
+          ? 'E2EE Relay'
           : 'Negotiating';
 
   const startCallWithFeedback = async (mode: 'voice' | 'video') => {
@@ -201,18 +219,20 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
     }
   };
 
+  const showIcebreakers = snapshot.icebreakers.length > 0;
+
   return (
-    <main className="mx-auto flex h-[calc(100vh-3.5rem)] max-w-6xl flex-col px-3 sm:px-6 py-3 gap-3">
+    <main className="mx-auto flex h-[calc(100vh-3.5rem)] max-w-6xl flex-col px-2.5 sm:px-6 py-2.5 sm:py-3 gap-2.5">
       {/* Privacy Indicators & Session Controls Header */}
       <section
         aria-label="Active Session Status and Safety Controls"
-        className="rounded-2xl border border-white/10 bg-[#101115] px-4 py-3 flex flex-col gap-2.5 shrink-0"
+        className="rounded-2xl border border-[#F5F1EB]/10 bg-[#1B1815] px-3.5 py-2.5 flex flex-col gap-2 shrink-0"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span
               className={`inline-flex items-center gap-1.5 font-semibold ${
-                snapshot.privacy.e2eeVerified ? 'text-emerald-400' : 'text-amber-300'
+                snapshot.privacy.e2eeVerified ? 'text-[#F5B544]' : 'text-[#ABA397]'
               }`}
             >
               {snapshot.privacy.e2eeVerified ? (
@@ -220,30 +240,27 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               ) : (
                 <Lock className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              {snapshot.privacy.e2eeVerified ? 'End-to-End Encrypted' : 'Securing Key Exchange'}
+              {snapshot.privacy.e2eeVerified ? 'End-to-End Encrypted' : 'Securing Keys'}
             </span>
-            <span aria-hidden="true" className="text-zinc-600">·</span>
-            <span className="text-zinc-300">{transportLabel}</span>
-            <span aria-hidden="true" className="text-zinc-600">·</span>
-            <span className="text-zinc-400">Expiring Memory Only</span>
+            <span aria-hidden="true" className="text-[#5C554C]">·</span>
+            <span className="text-[#F5F1EB]/85">{transportLabel}</span>
             {snapshot.privacy.cameraActive && (
               <>
-                <span aria-hidden="true" className="text-zinc-600">·</span>
-                <span className="text-rose-300 font-medium">Camera Active</span>
+                <span aria-hidden="true" className="text-[#5C554C]">·</span>
+                <span className="text-[#E5484D] font-medium">Camera Active</span>
               </>
             )}
             {snapshot.privacy.microphoneActive && (
               <>
-                <span aria-hidden="true" className="text-zinc-600">·</span>
-                <span className="text-rose-300 font-medium">Mic Active</span>
+                <span aria-hidden="true" className="text-[#5C554C]">·</span>
+                <span className="text-[#E5484D] font-medium">Mic Active</span>
               </>
             )}
           </div>
 
           {snapshot.peerSummary && (
-            <p className="text-xs text-zinc-400 truncate">
-              Stranger: {snapshot.peerSummary.ageBracket} · {snapshot.peerSummary.mood} ·{' '}
-              {snapshot.peerSummary.feeling} · {snapshot.peerSummary.intention} ·{' '}
+            <p className="text-[11px] text-[#ABA397] truncate">
+              {snapshot.peerSummary.ageBracket} · {snapshot.peerSummary.mood} ·{' '}
               {snapshot.peerSummary.language}
               {snapshot.peerSummary.interests.length > 0
                 ? ` · ${snapshot.peerSummary.interests.join(', ')}`
@@ -252,30 +269,32 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-white/5 pt-2">
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-[#F5F1EB]/8 pt-2">
           <NetworkHealthIndicator health={snapshot.networkHealth} compact />
 
           <button
             type="button"
             onClick={onOpenVerify}
             aria-label="Verify Safety Number"
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544] ${
               snapshot.sasConfirmed
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-white/15 bg-[#17181f] text-zinc-200 hover:bg-white/10'
+                ? 'border-[#F5B544]/50 bg-[#F5B544]/15 text-[#F5B544]'
+                : 'border-[#F5F1EB]/12 bg-[#24201C] text-[#F5F1EB] hover:bg-[#2F2A25]'
             }`}
           >
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">{snapshot.sasConfirmed ? 'SAS Verified' : 'Verify Keys'}</span>
+            <span className="hidden sm:inline">
+              {snapshot.sasConfirmed ? 'Verified' : 'Verify Keys'}
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => void startCallWithFeedback('voice')}
             aria-label="Start Voice Call"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#17181f] px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-white/10 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-2.5 py-2 text-xs font-medium text-[#F5F1EB] hover:bg-[#2F2A25] min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
           >
-            <Phone className="h-3.5 w-3.5 text-blue-400" aria-hidden="true" />
+            <Phone className="h-3.5 w-3.5 text-[#F5B544]" aria-hidden="true" />
             <span className="hidden sm:inline">Voice</span>
           </button>
 
@@ -283,9 +302,9 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             type="button"
             onClick={() => void startCallWithFeedback('video')}
             aria-label="Start Video Call"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#17181f] px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-white/10 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-2.5 py-2 text-xs font-medium text-[#F5F1EB] hover:bg-[#2F2A25] min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
           >
-            <Video className="h-3.5 w-3.5 text-violet-400" aria-hidden="true" />
+            <Video className="h-3.5 w-3.5 text-[#F5B544]" aria-hidden="true" />
             <span className="hidden sm:inline">Video</span>
           </button>
 
@@ -294,30 +313,45 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             onClick={() => setShowGames((s) => !s)}
             aria-expanded={showGames}
             aria-label="Toggle Games and Conversation Tools"
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544] ${
               showGames
-                ? 'border-violet-500 bg-violet-600 text-white'
-                : 'border-white/15 bg-[#17181f] text-zinc-200 hover:bg-white/10'
+                ? 'border-[#F5B544] bg-[#F5B544] text-[#12100E]'
+                : 'border-[#F5F1EB]/12 bg-[#24201C] text-[#F5F1EB] hover:bg-[#2F2A25]'
             }`}
           >
             <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden md:inline">Games & Tools</span>
+            <span className="hidden md:inline">Games</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenSettings}
             aria-label="Open Privacy Settings"
-            className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-[#17181f] px-2.5 py-2 text-zinc-300 hover:bg-white/10 min-h-[40px] min-w-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+            className="inline-flex items-center justify-center rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-2.5 py-2 text-[#ABA397] hover:text-[#F5F1EB] min-h-[38px] min-w-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
 
+          {/* One-tap Block (never rematches this session) */}
           <button
             type="button"
+            data-testid="one-tap-block-btn"
+            onClick={onBlockAndLeave}
+            aria-label="Block stranger for this session"
+            title="Block stranger"
+            className="inline-flex items-center justify-center rounded-xl border border-[#E5484D]/30 bg-[#24201C] px-2.5 py-2 text-[#E5484D] hover:bg-[#E5484D]/15 min-h-[38px] min-w-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5484D]"
+          >
+            <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+
+          {/* One-tap Report (opens report + block modal) */}
+          <button
+            type="button"
+            data-testid="one-tap-report-btn"
             onClick={onOpenReport}
-            aria-label="Report Stranger"
-            className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-[#17181f] px-2.5 py-2 text-rose-300 hover:bg-rose-500/15 min-h-[40px] min-w-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+            aria-label="Report stranger"
+            title="Report stranger"
+            className="inline-flex items-center justify-center rounded-xl border border-[#E5484D]/30 bg-[#24201C] px-2.5 py-2 text-[#E5484D] hover:bg-[#E5484D]/15 min-h-[38px] min-w-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5484D]"
           >
             <Flag className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -326,7 +360,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             type="button"
             onClick={() => setConfirmAction('end')}
             aria-label="End conversation"
-            className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-[#17181f] px-2.5 py-2 text-zinc-300 hover:bg-white/10 min-h-[40px] min-w-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+            className="inline-flex items-center justify-center rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-2.5 py-2 text-[#ABA397] hover:text-[#F5F1EB] min-h-[38px] min-w-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -334,19 +368,19 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           <button
             type="button"
             onClick={() => setConfirmAction('next')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-500 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#24201C] border border-[#F5B544]/40 px-3 py-2 text-xs font-semibold text-[#F5B544] hover:bg-[#F5B544]/15 min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
           >
             <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
-            Next Stranger
+            <span>Next Stranger</span>
           </button>
         </div>
       </section>
 
       {/* Subtle Conversation Utilities Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-zinc-400 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[#ABA397] shrink-0">
         <div className="flex flex-wrap items-center gap-2.5 font-mono-tabular">
-          <span className="inline-flex items-center gap-1 text-zinc-300">
-            <Clock className="h-3 w-3 text-violet-400" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1 text-[#F5F1EB]/85">
+            <Clock className="h-3 w-3 text-[#F5B544]" aria-hidden="true" />
             {formatElapsedTime(sessionElapsedSec)}
           </span>
           <select
@@ -356,7 +390,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               setReminderMinutes(Number(e.target.value));
               setReminderDismissed(false);
             }}
-            className="rounded-lg border border-white/10 bg-[#101115] px-2 py-1 text-[11px] text-zinc-300 min-h-[28px]"
+            className="rounded-lg border border-[#F5F1EB]/10 bg-[#1B1815] px-2 py-1 text-[11px] text-[#F5F1EB]/85 min-h-[28px]"
           >
             {SESSION_REMINDER_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -371,12 +405,12 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             type="button"
             onClick={() => setNotificationsMuted((m) => !m)}
             aria-label={notificationsMuted ? 'Unmute notification chime' : 'Mute notification chime'}
-            className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#101115] px-2 py-1 text-[11px] text-zinc-300 hover:bg-white/5 min-h-[28px]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#F5F1EB]/10 bg-[#1B1815] px-2 py-1 text-[11px] text-[#ABA397] hover:text-[#F5F1EB] min-h-[28px] cursor-pointer"
           >
             {notificationsMuted ? (
-              <BellOff className="h-3 w-3 text-zinc-500" aria-hidden="true" />
+              <BellOff className="h-3 w-3" aria-hidden="true" />
             ) : (
-              <Bell className="h-3 w-3 text-violet-400" aria-hidden="true" />
+              <Bell className="h-3 w-3 text-[#F5B544]" aria-hidden="true" />
             )}
             <span>{notificationsMuted ? 'Muted' : 'Chime On'}</span>
           </button>
@@ -385,7 +419,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             type="button"
             onClick={() => setCompactLayout((c) => !c)}
             aria-label={compactLayout ? 'Switch to full chat layout' : 'Switch to compact chat layout'}
-            className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#101115] px-2 py-1 text-[11px] text-zinc-300 hover:bg-white/5 min-h-[28px]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#F5F1EB]/10 bg-[#1B1815] px-2 py-1 text-[11px] text-[#ABA397] hover:text-[#F5F1EB] min-h-[28px] cursor-pointer"
           >
             {compactLayout ? (
               <Maximize2 className="h-3 w-3" aria-hidden="true" />
@@ -400,13 +434,13 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       {reminderDue && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-violet-500/35 bg-violet-500/10 px-4 py-2 text-xs text-violet-200 shrink-0"
+          className="flex items-center justify-between gap-3 rounded-xl border border-[#F5B544]/35 bg-[#F5B544]/10 px-4 py-2 text-xs text-[#F5F1EB] shrink-0"
         >
           <span>Reminder: You have been chatting for {reminderMinutes} minutes.</span>
           <button
             type="button"
             onClick={() => setReminderDismissed(true)}
-            className="text-xs font-medium text-white hover:underline"
+            className="text-xs font-medium text-[#F5B544] hover:underline cursor-pointer"
           >
             Dismiss
           </button>
@@ -417,16 +451,17 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       {(snapshot.lifecycle === 'RECONNECTING' || snapshot.statusBanner || callError) && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200 shrink-0"
+          data-testid="reconnect-banner"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F5B544]/40 bg-[#F5B544]/10 px-4 py-2.5 text-xs text-[#F5F1EB] shrink-0"
         >
           <span className="flex items-center gap-2">
-            <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            {callError || snapshot.statusBanner || 'Reconnecting peer session...'}
+            <RefreshCw className="h-3.5 w-3.5 text-[#F5B544] animate-spin" aria-hidden="true" />
+            {callError || snapshot.statusBanner || 'Reconnecting peer session…'}
           </span>
           <button
             type="button"
             onClick={onPanicExit}
-            className="text-rose-300 hover:underline font-medium"
+            className="text-[#E5484D] hover:underline font-medium cursor-pointer"
           >
             Panic Exit
           </button>
@@ -452,8 +487,8 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       {showGames && (
         <Suspense
           fallback={
-            <div className="rounded-2xl border border-white/10 bg-[#101115] p-4 text-xs text-zinc-400">
-              Loading games & conversation tools...
+            <div className="rounded-2xl border border-[#F5F1EB]/10 bg-[#1B1815] p-4 text-xs text-[#ABA397]">
+              Loading games &amp; conversation tools…
             </div>
           }
         >
@@ -471,19 +506,20 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       {/* Ephemeral Message Stream */}
       <section
         aria-label="Encrypted Messages"
-        className={`flex-1 overflow-y-auto rounded-2xl border border-white/10 bg-[#0b0c10] ${
+        className={`flex-1 overflow-y-auto rounded-2xl border border-[#F5F1EB]/10 bg-[#171412] ${
           compactLayout ? 'p-2.5 space-y-1.5' : 'p-4 space-y-3'
         }`}
       >
         {snapshot.messages.length === 0 && (
-          <div className="flex h-full flex-col items-center justify-center text-center px-4 py-12 space-y-2">
-            <p className="font-display text-base font-semibold text-white">
-              Encrypted session is live
-            </p>
-            <p className="text-xs text-zinc-400 max-w-md leading-relaxed">
-              Say hello, share an expiring photo or voice note, or open Games & Tools for icebreakers
-              and mini-games. Everything disappears when either person leaves.
-            </p>
+          <div className="flex h-full flex-col items-center justify-center text-center px-4 py-10 space-y-4">
+            <div className="space-y-1.5">
+              <p className="font-display text-base font-semibold text-[#F5F1EB]">
+                Connected — say hello!
+              </p>
+              <p className="text-xs text-[#ABA397] max-w-md leading-relaxed">
+                Everything is end-to-end encrypted and vanishes when either person leaves.
+              </p>
+            </div>
           </div>
         )}
 
@@ -496,6 +532,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           return (
             <div
               key={msg.id}
+              data-testid={`msg-${msg.sender}`}
               className={`flex flex-col ${isSelf ? 'items-end' : 'items-start'}`}
             >
               <div
@@ -505,12 +542,12 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                   compactLayout ? 'px-3 py-1.5 space-y-1' : 'px-4 py-2.5 space-y-1.5'
                 } ${
                   isSelf
-                    ? 'border-violet-500/30 bg-violet-600/20 text-white'
-                    : 'border-white/10 bg-[#17181f] text-zinc-100'
+                    ? 'border-[#F5B544]/35 bg-[#352712] text-[#F5F1EB]'
+                    : 'border-[#F5F1EB]/10 bg-[#24201C] text-[#F5F1EB]'
                 }`}
               >
                 {msg.replyPreview && (
-                  <div className="rounded-lg border border-white/10 bg-black/30 px-2.5 py-1 text-[11px] text-zinc-400">
+                  <div className="rounded-lg border border-[#F5F1EB]/10 bg-black/25 px-2.5 py-1 text-[11px] text-[#ABA397]">
                     Replying to: {msg.replyPreview}
                   </div>
                 )}
@@ -522,8 +559,8 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 {msg.media && (
                   <div className="space-y-2">
                     {msg.media.expired ? (
-                      <p className="text-xs italic text-zinc-400">
-                        Ephemeral {msg.media.mediaType} expired and removed from session memory.
+                      <p className="text-xs italic text-[#ABA397]">
+                        Ephemeral {msg.media.mediaType} expired and cleared.
                       </p>
                     ) : msg.media.mediaType === 'voice' ? (
                       <div className="space-y-1">
@@ -537,8 +574,11 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                           }}
                           className="max-w-full"
                         />
-                        <p className="text-[11px] text-zinc-400">
-                          Voice note · {msg.media.expiration === 'view_once' ? 'Play once' : msg.media.expiration}
+                        <p className="text-[11px] text-[#ABA397]">
+                          Voice note ·{' '}
+                          {msg.media.expiration === 'view_once'
+                            ? 'Play once'
+                            : msg.media.expiration}
                         </p>
                       </div>
                     ) : (
@@ -548,13 +588,15 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                           onMarkMediaOpened(msg.id);
                           setViewerMsgId(msg.id);
                         }}
-                        className="flex items-center gap-2 rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-white hover:bg-black/60 min-h-[44px]"
+                        className="flex items-center gap-2 rounded-xl border border-[#F5F1EB]/12 bg-black/35 px-3 py-2 text-xs text-[#F5F1EB] hover:bg-black/50 min-h-[44px] cursor-pointer"
                       >
-                        <Eye className="h-4 w-4 text-violet-400" aria-hidden="true" />
+                        <Eye className="h-4 w-4 text-[#F5B544]" aria-hidden="true" />
                         <span>
                           Open {msg.media.mediaType === 'photo' ? 'Photo' : 'Video'}{' '}
                           {msg.media.blurBeforeOpen ? '(Blurred)' : ''} ·{' '}
-                          {msg.media.expiration === 'view_once' ? 'View once' : msg.media.expiration}
+                          {msg.media.expiration === 'view_once'
+                            ? 'View once'
+                            : msg.media.expiration}
                         </span>
                       </button>
                     )}
@@ -562,8 +604,8 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 )}
 
                 {msg.moderationFlag?.flagged && (
-                  <div className="flex items-start gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="flex items-start gap-1.5 rounded-lg border border-[#E5484D]/40 bg-[#E5484D]/12 px-2.5 py-1.5 text-[11px] text-[#F5F1EB]">
+                    <AlertTriangle className="h-3.5 w-3.5 text-[#E5484D] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>
                       Safety advisory ({msg.moderationFlag.categories.join(', ')}):{' '}
                       {msg.moderationFlag.recommendation}
@@ -571,7 +613,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-zinc-400 font-mono-tabular pt-0.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#ABA397] font-mono-tabular pt-0.5">
                   <span>
                     {new Date(msg.createdAt).toLocaleTimeString([], {
                       hour: '2-digit',
@@ -585,7 +627,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                       type="button"
                       onClick={() => setReplyTo(msg)}
                       aria-label="Reply to message"
-                      className="rounded p-1 hover:bg-white/10"
+                      className="rounded p-1 hover:bg-[#F5F1EB]/10 cursor-pointer"
                     >
                       <CornerUpLeft className="h-3 w-3" aria-hidden="true" />
                     </button>
@@ -595,7 +637,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                         setReactionTargetId((prev) => (prev === msg.id ? null : msg.id))
                       }
                       aria-label="Add reaction"
-                      className="rounded p-1 hover:bg-white/10"
+                      className="rounded p-1 hover:bg-[#F5F1EB]/10 cursor-pointer"
                     >
                       <Smile className="h-3 w-3" aria-hidden="true" />
                     </button>
@@ -612,7 +654,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                           onReact(msg.id, em);
                           setReactionTargetId(null);
                         }}
-                        className="rounded-lg bg-black/40 px-2 py-1 text-xs hover:bg-white/15"
+                        className="rounded-lg bg-black/35 px-2 py-1 text-xs hover:bg-[#F5F1EB]/15 cursor-pointer"
                       >
                         {em}
                       </button>
@@ -635,20 +677,45 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         })}
 
         {snapshot.peerTyping && (
-          <p className="text-xs text-zinc-400 italic px-2">Stranger is typing...</p>
+          <p className="inline-flex items-center gap-1.5 text-xs text-[#F5B544] italic px-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#F5B544] animate-pulse" aria-hidden="true" />
+            Stranger is typing…
+          </p>
         )}
         <div ref={listEndRef} />
       </section>
 
+      {/* Icebreaker chips — shown at match start, vanish automatically after first exchange */}
+      {showIcebreakers && (
+        <div
+          data-testid="icebreaker-chips"
+          className="rounded-2xl border border-[#F5B544]/25 bg-[#1B1815] px-3.5 py-2.5 space-y-1.5 shrink-0"
+        >
+          <p className="text-[11px] font-medium text-[#ABA397]">{strings.icebreakerHint}</p>
+          <div className="flex flex-wrap gap-2">
+            {snapshot.icebreakers.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => handleIcebreakerTap(chip)}
+                className="rounded-full border border-[#F5B544]/35 bg-[#24201C] px-3.5 py-2 text-xs font-medium text-[#F5F1EB] hover:bg-[#F5B544] hover:text-[#12100E] transition-colors min-h-[36px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Media Transfer Progress */}
       {snapshot.activeTransferProgress !== null && (
-        <div className="rounded-xl border border-white/10 bg-[#101115] px-4 py-2 text-xs text-zinc-300 flex items-center justify-between gap-3 shrink-0">
+        <div className="rounded-xl border border-[#F5F1EB]/10 bg-[#1B1815] px-4 py-2 text-xs text-[#ABA397] flex items-center justify-between gap-3 shrink-0">
           <span>
             Encrypted media transfer: {Math.round(snapshot.activeTransferProgress * 100)}%
           </span>
-          <div className="h-1.5 flex-1 max-w-xs rounded-full bg-white/10 overflow-hidden">
+          <div className="h-1.5 flex-1 max-w-xs rounded-full bg-[#F5F1EB]/10 overflow-hidden">
             <div
-              className="h-full bg-violet-500 transition-all"
+              className="h-full bg-[#F5B544] transition-all"
               style={{ width: `${Math.round(snapshot.activeTransferProgress * 100)}%` }}
             />
           </div>
@@ -658,96 +725,124 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       {/* Message Composer */}
       <form
         onSubmit={handleSend}
-        className="rounded-2xl border border-white/10 bg-[#101115] p-3 space-y-2 shrink-0"
+        className="rounded-2xl border border-[#F5F1EB]/10 bg-[#1B1815] p-3 space-y-2 shrink-0"
       >
+        {snapshot.spamCooldownSec > 0 && (
+          <div
+            role="alert"
+            data-testid="spam-cooldown-banner"
+            className="rounded-xl border border-[#E5484D]/40 bg-[#E5484D]/12 px-3 py-2 text-[11px] text-[#F5F1EB]"
+          >
+            {strings.spamCooldownNotice(snapshot.spamCooldownSec)}
+          </div>
+        )}
+
         {piiWarning.detected && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200"
+            data-testid="pii-warning-banner"
+            className="flex items-start gap-2 rounded-xl border border-[#E5484D]/40 bg-[#E5484D]/12 px-3 py-2 text-[11px] text-[#F5F1EB]"
           >
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+            <AlertTriangle className="h-3.5 w-3.5 text-[#E5484D] shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               Safety reminder: possible personal info detected (
-              <strong>{piiWarning.reasons.join(', ')}</strong>). Avoid sharing personal details with
-              anonymous strangers.
+              <strong>{piiWarning.reasons.join(', ')}</strong>). Avoid sharing personal details,
+              bKash numbers, social profiles, or addresses with strangers.
             </span>
           </div>
         )}
 
         {replyTo && (
-          <div className="flex items-center justify-between rounded-xl bg-[#17181f] px-3 py-1.5 text-xs text-zinc-300">
+          <div className="flex items-center justify-between rounded-xl bg-[#24201C] px-3 py-1.5 text-xs text-[#F5F1EB]/85">
             <span className="truncate">Replying to: {replyTo.text || `[${replyTo.kind}]`}</span>
             <button
               type="button"
               onClick={() => setReplyTo(undefined)}
               aria-label="Cancel reply"
-              className="text-zinc-400 hover:text-white"
+              className="text-[#ABA397] hover:text-[#F5F1EB] cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setComposerTab('photo')}
-              aria-label="Send ephemeral photo"
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-[#17181f] text-zinc-300 hover:text-white"
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+          <div className="flex items-center justify-between sm:justify-start gap-1.5">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setComposerTab('photo')}
+                aria-label="Send ephemeral photo"
+                className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl border border-[#F5F1EB]/10 bg-[#24201C] text-[#ABA397] hover:text-[#F5F1EB] cursor-pointer"
+              >
+                <Camera className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setComposerTab('video')}
+                aria-label="Send ephemeral short video"
+                className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl border border-[#F5F1EB]/10 bg-[#24201C] text-[#ABA397] hover:text-[#F5F1EB] cursor-pointer"
+              >
+                <Film className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setComposerTab('voice')}
+                aria-label="Send ephemeral voice note"
+                className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl border border-[#F5F1EB]/10 bg-[#24201C] text-[#ABA397] hover:text-[#F5F1EB] cursor-pointer"
+              >
+                <Mic className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <select
+              aria-label="Message expiration timer"
+              value={expiration}
+              onChange={(e) => setExpiration(e.target.value as ExpirationPreset)}
+              className="sm:hidden rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-2.5 py-1.5 text-xs text-[#F5F1EB] min-h-[36px]"
             >
-              <Camera className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setComposerTab('video')}
-              aria-label="Send ephemeral short video"
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-[#17181f] text-zinc-300 hover:text-white"
-            >
-              <Film className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setComposerTab('voice')}
-              aria-label="Send ephemeral voice note"
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-[#17181f] text-zinc-300 hover:text-white"
-            >
-              <Mic className="h-4 w-4" aria-hidden="true" />
-            </button>
+              <option value="10s">10s</option>
+              <option value="30s">30s</option>
+              <option value="1m">1m</option>
+              <option value="5m">5m</option>
+              <option value="view_once">View once</option>
+            </select>
           </div>
 
-          <input
-            type="text"
-            value={draft}
-            onChange={(e) => handleDraftChange(e.target.value)}
-            placeholder="Write an ephemeral message..."
-            aria-label="Message input"
-            maxLength={1500}
-            className="flex-1 min-w-[160px] rounded-xl border border-white/15 bg-[#17181f] px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 min-h-[44px]"
-          />
+          <div className="flex flex-1 items-center gap-2 min-w-0">
+            <input
+              type="text"
+              value={draft}
+              onChange={(e) => handleDraftChange(e.target.value)}
+              placeholder="Write a message..."
+              aria-label="Message input"
+              maxLength={1500}
+              className="flex-1 min-w-0 rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-3.5 py-2.5 text-sm text-[#F5F1EB] placeholder:text-[#787066] min-h-[44px] focus:outline-none focus:ring-2 focus:ring-[#F5B544]/50"
+            />
 
-          <select
-            aria-label="Message expiration timer"
-            value={expiration}
-            onChange={(e) => setExpiration(e.target.value as ExpirationPreset)}
-            className="rounded-xl border border-white/15 bg-[#17181f] px-2.5 py-2 text-xs text-zinc-200 min-h-[44px]"
-          >
-            <option value="10s">10s</option>
-            <option value="30s">30s</option>
-            <option value="1m">1m</option>
-            <option value="5m">5m</option>
-            <option value="view_once">View once</option>
-          </select>
+            <select
+              aria-label="Message expiration timer desktop"
+              value={expiration}
+              onChange={(e) => setExpiration(e.target.value as ExpirationPreset)}
+              className="hidden sm:block rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-2.5 py-2 text-xs text-[#F5F1EB] min-h-[44px]"
+            >
+              <option value="10s">10s</option>
+              <option value="30s">30s</option>
+              <option value="1m">1m</option>
+              <option value="5m">5m</option>
+              <option value="view_once">View once</option>
+            </select>
 
-          <button
-            type="submit"
-            disabled={!draft.trim()}
-            aria-label="Send encrypted message"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-40 min-h-[44px]"
-          >
-            <Send className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Send</span>
-          </button>
+            <button
+              type="submit"
+              disabled={!draft.trim() || snapshot.spamCooldownSec > 0}
+              aria-label="Send encrypted message"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#F5B544] px-4 py-2.5 text-xs font-semibold text-[#12100E] hover:bg-[#F8C464] disabled:opacity-40 min-h-[44px] shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+            >
+              <Send className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Send</span>
+            </button>
+          </div>
         </div>
       </form>
 
@@ -772,19 +867,19 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           aria-label={confirmAction === 'next' ? 'Confirm Next Stranger' : 'Confirm End Conversation'}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#101115] p-5 space-y-4">
-            <h2 className="font-display text-base font-semibold text-white">
+          <div className="w-full max-w-sm rounded-2xl border border-[#F5F1EB]/12 bg-[#1B1815] p-5 space-y-4">
+            <h2 className="font-display text-base font-semibold text-[#F5F1EB]">
               {confirmAction === 'next' ? 'Switch to Next Stranger?' : 'End this conversation?'}
             </h2>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              This will immediately clear all ephemeral messages, revoke temporary media, destroy
-              session keys, and release active camera or microphone tracks.
+            <p className="text-xs text-[#ABA397] leading-relaxed">
+              This will clear all ephemeral messages, revoke temporary media, destroy session keys,
+              and release active camera or microphone tracks.
             </p>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmAction(null)}
-                className="rounded-xl border border-white/15 px-4 py-2 text-xs font-medium text-zinc-200 hover:bg-white/5 min-h-[40px]"
+                className="rounded-xl border border-[#F5F1EB]/12 px-4 py-2 text-xs font-medium text-[#F5F1EB] hover:bg-[#24201C] min-h-[40px] cursor-pointer"
               >
                 Keep Chatting
               </button>
@@ -796,7 +891,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                   if (action === 'next') onNextStranger();
                   else onLeaveSession();
                 }}
-                className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 min-h-[40px]"
+                className="rounded-xl bg-[#F5B544] px-4 py-2 text-xs font-semibold text-[#12100E] hover:bg-[#F8C464] min-h-[40px] cursor-pointer"
               >
                 {confirmAction === 'next' ? 'Next Stranger' : 'End Session'}
               </button>
@@ -813,8 +908,8 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           aria-label="Ephemeral Media Viewer"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-xl rounded-2xl border border-white/15 bg-[#101115] p-4 space-y-4">
-            <div className="flex items-center justify-between text-xs text-zinc-300">
+          <div className="w-full max-w-xl rounded-2xl border border-[#F5F1EB]/15 bg-[#1B1815] p-4 space-y-4">
+            <div className="flex items-center justify-between text-xs text-[#ABA397]">
               <span>
                 Ephemeral {viewerMsg.media.mediaType} ·{' '}
                 {viewerMsg.media.expiration === 'view_once'
@@ -829,9 +924,9 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                   }
                   setViewerMsgId(null);
                 }}
-                className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 min-h-[36px]"
+                className="rounded-lg bg-[#24201C] px-3 py-1.5 text-xs font-semibold text-[#F5F1EB] hover:bg-[#2F2A25] min-h-[36px] cursor-pointer"
               >
-                Close & Clear
+                Close &amp; Clear
               </button>
             </div>
             <div className="flex justify-center rounded-xl bg-black p-2">
@@ -865,23 +960,23 @@ export const ConnectionErrorScreen: React.FC<{
   onRetry: () => void;
   onBackHome: () => void;
 }> = ({ message, onRetry, onBackHome }) => (
-  <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-lg flex-col items-center justify-center px-4">
-    <div className="w-full rounded-2xl border border-rose-500/30 bg-[#101115] p-6 text-center space-y-4">
-      <ShieldAlert className="mx-auto h-10 w-10 text-rose-400" aria-hidden="true" />
-      <h2 className="font-display text-xl font-semibold text-white">Connection Error</h2>
-      <p className="text-sm text-zinc-300">{message}</p>
+  <main className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-lg flex-col items-center justify-center px-4">
+    <div className="w-full rounded-2xl border border-[#E5484D]/35 bg-[#1B1815] p-6 text-center space-y-4">
+      <ShieldAlert className="mx-auto h-10 w-10 text-[#E5484D]" aria-hidden="true" />
+      <h2 className="font-display text-xl font-semibold text-[#F5F1EB]">Connection Error</h2>
+      <p className="text-sm text-[#ABA397]">{message}</p>
       <div className="flex justify-center gap-3 pt-2">
         <button
           type="button"
           onClick={onBackHome}
-          className="rounded-xl border border-white/15 px-4 py-2 text-xs font-medium text-zinc-200 min-h-[44px]"
+          className="rounded-xl border border-[#F5F1EB]/12 px-4 py-2 text-xs font-medium text-[#F5F1EB] min-h-[44px] cursor-pointer"
         >
           Back to Home
         </button>
         <button
           type="button"
           onClick={onRetry}
-          className="rounded-xl bg-violet-600 px-5 py-2 text-xs font-semibold text-white min-h-[44px]"
+          className="rounded-xl bg-[#F5B544] px-5 py-2 text-xs font-semibold text-[#12100E] min-h-[44px] cursor-pointer"
         >
           Retry Connection
         </button>

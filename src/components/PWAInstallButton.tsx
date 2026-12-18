@@ -12,10 +12,11 @@ export const PWAInstallButton: React.FC = () => {
     return (
       <button
         type="button"
+        data-testid="pwa-install-btn"
         onClick={() => void install()}
-        className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-zinc-100 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
+        className="inline-flex items-center gap-2 rounded-xl border border-[#F5B544]/35 bg-[#F5B544]/10 px-3.5 py-2 text-xs font-medium text-[#F5F1EB] hover:bg-[#F5B544]/20 transition-colors whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
       >
-        <Download className="h-3.5 w-3.5 text-violet-400" aria-hidden="true" />
+        <Download className="h-3.5 w-3.5 text-[#F5B544]" aria-hidden="true" />
         Install App
       </button>
     );
@@ -26,24 +27,29 @@ export const PWAInstallButton: React.FC = () => {
       <>
         <button
           type="button"
+          data-testid="pwa-install-btn"
           onClick={() => setShowGuide(true)}
-          className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-zinc-100 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
+          className="inline-flex items-center gap-2 rounded-xl border border-[#F5B544]/35 bg-[#F5B544]/10 px-3.5 py-2 text-xs font-medium text-[#F5F1EB] hover:bg-[#F5B544]/20 transition-colors whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
         >
-          <Download className="h-3.5 w-3.5 text-violet-400" aria-hidden="true" />
+          <Download className="h-3.5 w-3.5 text-[#F5B544]" aria-hidden="true" />
           Install iOS
         </button>
         {showGuide && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#101115] p-6">
-              <h3 className="font-display text-lg font-semibold text-white">Install on iPhone or iPad</h3>
-              <p className="mt-2 text-sm text-zinc-300 leading-relaxed">
-                1. Tap the <strong>Share</strong> icon in Safari.<br />
-                2. Select <strong>Add to Home Screen</strong> for standalone private access.
+            <div className="w-full max-w-sm rounded-2xl border border-[#F5F1EB]/12 bg-[#1B1815] p-6">
+              <h3 className="font-display text-lg font-semibold text-[#F5F1EB]">
+                Install on iPhone or iPad
+              </h3>
+              <p className="mt-2 text-sm text-[#ABA397] leading-relaxed">
+                1. Tap the <strong className="text-[#F5F1EB]">Share</strong> icon in Safari.
+                <br />
+                2. Select <strong className="text-[#F5F1EB]">Add to Home Screen</strong> for quick
+                private access.
               </p>
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
-                className="mt-5 w-full rounded-xl bg-violet-600 py-2.5 text-sm font-medium text-white hover:bg-violet-500 transition-colors min-h-[44px]"
+                className="mt-5 w-full rounded-xl bg-[#F5B544] py-2.5 text-sm font-semibold text-[#12100E] hover:bg-[#F8C464] transition-colors min-h-[44px] cursor-pointer"
               >
                 Done
               </button>
@@ -64,9 +70,9 @@ export const OfflineBanner: React.FC = () => {
   return (
     <div
       role="status"
-      className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-xl border border-amber-500/40 bg-[#17120c] px-3.5 py-2 text-xs font-medium text-amber-200 shadow-lg"
+      className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-xl border border-[#F5B544]/40 bg-[#1B1815] px-3.5 py-2 text-xs font-medium text-[#F5F1EB] shadow-lg"
     >
-      <WifiOff className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+      <WifiOff className="h-3.5 w-3.5 text-[#F5B544]" aria-hidden="true" />
       <span>Offline — Reconnecting when network returns</span>
     </div>
   );

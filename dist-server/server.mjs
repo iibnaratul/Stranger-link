@@ -122,7 +122,7 @@ function computeCompatibility(a, b, now = Date.now()) {
   if (a.preferences.matchingMode === "same_interest" && sharedInterests.length === 0 && stage < 2) {
     return { compatible: false, score: 0, reasons: [] };
   }
-  const minThreshold = stage === 0 ? 45 : stage === 1 ? 30 : stage === 2 ? 18 : 1;
+  const minThreshold = stage === 0 ? 45 : stage === 1 ? 30 : stage === 2 ? 10 : 1;
   if (score < minThreshold) {
     return { compatible: false, score, reasons };
   }
@@ -604,6 +604,10 @@ var RATE_LIMIT_MAX_MSGS = 80;
 var ROOM_IDLE_TTL_MS = 2 * 60 * 60 * 1e3;
 var HEARTBEAT_INTERVAL_MS = 2e4;
 var STATS_BROADCAST_DEBOUNCE_MS = 250;
+var RESUME_GRACE_MS = 3e4;
+var REMATCH_WINDOW_MS = 6e4;
+var SKIP_WINDOW_MS = 6e4;
+var SKIP_FREE_LIMIT = 8;
 function buildIceServersFromEnv(env = process.env) {
   const stunRaw = (env.STUN_URLS || "").trim();
   const parsedStun = stunRaw ? stunRaw.split(",").map((s) => s.trim()).filter((s) => /^stuns?:/i.test(s)) : [];
@@ -651,19 +655,29 @@ function isOriginAllowed(originHeader, hostHeader, allowedOriginsEnv, appUrlEnv)
   return false;
 }
 var SignalingService = class {
-  constructor(reportRetentionHours = Number(process.env.REPORT_RETENTION_HOURS || "24")) {
+  constructor(reportRetentionHours = Number(process.env.REPORT_RETENTION_HOURS || "24"), options) {
     this.matchmaking = new MatchmakingEngine();
     this.presence = new PresenceTracker();
     this.connections = /* @__PURE__ */ new Map();
     this.rooms = /* @__PURE__ */ new Map();
+    this.pendingResumes = /* @__PURE__ */ new Map();
+    this.pendingRematches = /* @__PURE__ */ new Map();
     this.reports = /* @__PURE__ */ new Map();
     this.ipRateLimits = /* @__PURE__ */ new Map();
+    this.skipHistoryByIp = /* @__PURE__ */ new Map();
     this.processSalt = crypto.randomBytes(32);
+    this.startedAt = Date.now();
+    this.totalVisits = 0;
+    this.totalMatches = 0;
+    this.totalMessages = 0;
+    this.peakOnline = 0;
     this.wss = null;
     this.matchLoopTimer = null;
     this.sweepTimer = null;
     this.heartbeatTimer = null;
     this.statsBroadcastTimer = null;
+    this.resumeGraceMs = options?.resumeGraceMs ?? RESUME_GRACE_MS;
+    this.rematchWindowMs = options?.rematchWindowMs ?? REMATCH_WINDOW_MS;
     const safeHours = Number.isFinite(reportRetentionHours) && reportRetentionHours > 0 ? Math.min(reportRetentionHours, 168) : 24;
     this.reportRetentionMs = safeHours * 60 * 60 * 1e3;
   }
@@ -744,6 +758,12 @@ var SignalingService = class {
       this.wss.close();
       this.wss = null;
     }
+    for (const entry of this.pendingResumes.values()) {
+      clearTimeout(entry.timer);
+    }
+    this.pendingResumes.clear();
+    this.pendingRematches.clear();
+    this.skipHistoryByIp.clear();
     this.matchmaking.clear();
     this.presence.clear();
     this.connections.clear();
@@ -752,11 +772,28 @@ var SignalingService = class {
     this.reports.clear();
   }
   getGlobalStats(now = Date.now()) {
-    return this.presence.computeStats(
+    const stats = this.presence.computeStats(
       this.matchmaking.getQueueSize(),
       this.rooms.size,
       now
     );
+    if (stats.online > this.peakOnline) {
+      this.peakOnline = stats.online;
+    }
+    return stats;
+  }
+  getAggregateCounters(now = Date.now()) {
+    const stats = this.getGlobalStats(now);
+    if (stats.online > this.peakOnline) {
+      this.peakOnline = stats.online;
+    }
+    return {
+      totalVisits: this.totalVisits,
+      totalMatches: this.totalMatches,
+      totalMessages: this.totalMessages,
+      peakOnline: this.peakOnline,
+      uptimeSec: Math.round((now - this.startedAt) / 1e3)
+    };
   }
   getOperationalHealth() {
     const turnUrl = (process.env.TURN_URL || "").trim();
@@ -767,7 +804,8 @@ var SignalingService = class {
       matchmaking: "ok",
       turn: turnConfigured ? "configured" : "unconfigured",
       redis: redisConfigured ? "configured_unused_single_instance" : "disabled_single_instance",
-      aggregates: this.getGlobalStats()
+      aggregates: this.getGlobalStats(),
+      counters: this.getAggregateCounters()
     };
   }
   scheduleStatsBroadcast(force = false) {
@@ -832,6 +870,7 @@ var SignalingService = class {
     };
     this.connections.set(connectionId, ctx);
     this.presence.register(connectionId);
+    this.totalVisits += 1;
     const initialStats = this.getGlobalStats();
     this.send(ws, {
       type: "hello",
@@ -902,6 +941,16 @@ var SignalingService = class {
         if (ctx.roomId) {
           this.terminateRoom(ctx.roomId, ctx.id, "peer_left");
         }
+        const skipCheck = this.checkSkipCooldown(ctx.ipHash);
+        if (!skipCheck.allowed) {
+          this.send(ctx.ws, {
+            type: "error",
+            code: "SKIP_RATE_LIMITED",
+            message: `Too many rapid match skips. Please wait ${skipCheck.cooldownSec}s.`,
+            cooldownSec: skipCheck.cooldownSec
+          });
+          return;
+        }
         const prefs = sanitizePreferences(msg.preferences);
         if (!prefs) {
           this.send(ctx.ws, {
@@ -945,6 +994,22 @@ var SignalingService = class {
             this.send(ctx.ws, { type: "queue:status", ...status });
           }
         }
+        break;
+      }
+      case "session:counter_msg": {
+        const peer = this.getVerifiedPeer(ctx, msg.roomId);
+        if (!peer) return;
+        if (this.checkRateLimit(this.ipRateLimits, `msgcnt:${ctx.id}`, 40, 1e4)) {
+          this.totalMessages += 1;
+        }
+        break;
+      }
+      case "session:resume": {
+        this.handleSessionResume(ctx, msg.roomId, msg.resumeToken);
+        break;
+      }
+      case "session:rematch_request": {
+        this.handleRematchRequest(ctx, msg.rematchId, msg.rematchToken);
         break;
       }
       case "signal:ecdh": {
@@ -1020,6 +1085,9 @@ var SignalingService = class {
           return;
         }
         ctx.lastSeenSeq = msg.seq;
+        if (msg.channel === "text") {
+          this.totalMessages += 1;
+        }
         this.send(peer.ws, msg);
         break;
       }
@@ -1042,7 +1110,8 @@ var SignalingService = class {
             this.matchmaking.recordBlock(ctx.clientToken, peer.clientToken);
           }
         }
-        this.terminateRoom(ctx.roomId, ctx.id, reason);
+        const allowRematch = msg.reason === "leave" || msg.reason === "next";
+        this.terminateRoom(ctx.roomId, ctx.id, reason, allowRematch);
         break;
       }
     }
@@ -1064,6 +1133,8 @@ var SignalingService = class {
       const connB = this.connections.get(m.responder.connectionId);
       if (!connA || !connB) continue;
       const roomId = crypto.randomUUID();
+      const resumeTokenA = crypto.randomBytes(16).toString("hex");
+      const resumeTokenB = crypto.randomBytes(16).toString("hex");
       connA.roomId = roomId;
       connB.roomId = roomId;
       connA.lastSeenSeq = -1;
@@ -1071,9 +1142,13 @@ var SignalingService = class {
       this.rooms.set(roomId, {
         roomId,
         participants: [connA.id, connB.id],
+        clientTokens: [m.initiator.clientToken, m.responder.clientToken],
+        preferences: [m.initiator.preferences, m.responder.preferences],
+        resumeTokens: [resumeTokenA, resumeTokenB],
         createdAt: now,
         lastActivityAt: now
       });
+      this.totalMatches += 1;
       this.send(connA.ws, {
         type: "match:found",
         roomId,
@@ -1081,7 +1156,8 @@ var SignalingService = class {
         peerSummary: buildPeerSummary(m.responder.preferences),
         compatibilityScore: m.score,
         compatibilityReasons: m.reasons,
-        peerAnonToken: m.responder.clientToken
+        peerAnonToken: m.responder.clientToken,
+        resumeToken: resumeTokenA
       });
       this.send(connB.ws, {
         type: "match:found",
@@ -1090,7 +1166,8 @@ var SignalingService = class {
         peerSummary: buildPeerSummary(m.initiator.preferences),
         compatibilityScore: m.score,
         compatibilityReasons: m.reasons,
-        peerAnonToken: m.initiator.clientToken
+        peerAnonToken: m.initiator.clientToken,
+        resumeToken: resumeTokenB
       });
     }
     if (matches.length > 0) {
@@ -1105,12 +1182,190 @@ var SignalingService = class {
       }
     }
   }
-  terminateRoom(roomId, actingConnId, reason) {
+  checkSkipCooldown(ipHash, now = Date.now()) {
+    let record = this.skipHistoryByIp.get(ipHash);
+    if (!record) {
+      record = { timestamps: [], cooldownUntil: 0, strikes: 0 };
+      this.skipHistoryByIp.set(ipHash, record);
+    }
+    if (now < record.cooldownUntil) {
+      return { allowed: false, cooldownSec: Math.ceil((record.cooldownUntil - now) / 1e3) };
+    }
+    record.timestamps = record.timestamps.filter((t) => now - t < SKIP_WINDOW_MS);
+    if (record.timestamps.length >= SKIP_FREE_LIMIT) {
+      record.strikes += 1;
+      const cooldownSec = Math.min(30, 5 * Math.pow(2, record.strikes - 1));
+      record.cooldownUntil = now + cooldownSec * 1e3;
+      return { allowed: false, cooldownSec };
+    }
+    record.timestamps.push(now);
+    return { allowed: true, cooldownSec: 0 };
+  }
+  handleSessionResume(ctx, roomId, resumeToken) {
+    const pending = this.pendingResumes.get(roomId);
+    if (!pending || Date.now() >= pending.expiresAt || pending.droppedResumeToken !== resumeToken) {
+      this.send(ctx.ws, {
+        type: "error",
+        code: "RESUME_EXPIRED",
+        message: "Previous session expired and could not be resumed."
+      });
+      return;
+    }
+    const stayingConn = this.connections.get(pending.stayingConnId);
+    clearTimeout(pending.timer);
+    this.pendingResumes.delete(roomId);
+    if (!stayingConn) {
+      this.send(ctx.ws, {
+        type: "error",
+        code: "RESUME_PEER_GONE",
+        message: "The other person already left."
+      });
+      return;
+    }
+    const participants = ["", ""];
+    const resumeTokens = ["", ""];
+    participants[pending.stayingRoleIdx] = stayingConn.id;
+    participants[pending.droppedRoleIdx] = ctx.id;
+    resumeTokens[pending.stayingRoleIdx] = pending.stayingResumeToken;
+    resumeTokens[pending.droppedRoleIdx] = pending.droppedResumeToken;
+    ctx.roomId = roomId;
+    ctx.clientToken = pending.clientTokens[pending.droppedRoleIdx];
+    ctx.lastSeenSeq = -1;
+    stayingConn.roomId = roomId;
+    this.rooms.set(roomId, {
+      roomId,
+      participants,
+      clientTokens: pending.clientTokens,
+      preferences: pending.preferences,
+      resumeTokens,
+      createdAt: Date.now(),
+      lastActivityAt: Date.now()
+    });
+    this.send(ctx.ws, { type: "session:resumed", roomId });
+    this.send(stayingConn.ws, { type: "session:peer_resumed", roomId });
+    this.scheduleStatsBroadcast();
+  }
+  handleRematchRequest(ctx, rematchId, rematchToken) {
+    const entry = this.pendingRematches.get(rematchId);
+    if (!entry || Date.now() >= entry.expiresAt) {
+      this.pendingRematches.delete(rematchId);
+      this.send(ctx.ws, { type: "session:rematch_status", rematchId, status: "expired" });
+      return;
+    }
+    const peerIdx = entry.peers.findIndex((p) => p.token === rematchToken);
+    if (peerIdx === -1) {
+      this.send(ctx.ws, { type: "session:rematch_status", rematchId, status: "expired" });
+      return;
+    }
+    const requester = entry.peers[peerIdx];
+    const other = entry.peers[peerIdx === 0 ? 1 : 0];
+    requester.requested = true;
+    requester.connId = ctx.id;
+    if (!other.requested) {
+      this.send(ctx.ws, { type: "session:rematch_status", rematchId, status: "waiting" });
+      const otherConn = this.connections.get(other.connId);
+      if (otherConn) {
+        this.send(otherConn.ws, { type: "session:rematch_status", rematchId, status: "peer_requested" });
+      }
+      return;
+    }
+    this.pendingRematches.delete(rematchId);
+    const connA = this.connections.get(entry.peers[0].connId);
+    const connB = this.connections.get(entry.peers[1].connId);
+    if (!connA || !connB) {
+      this.send(ctx.ws, { type: "session:rematch_status", rematchId, status: "expired" });
+      return;
+    }
+    const roomId = crypto.randomUUID();
+    const resumeTokenA = crypto.randomBytes(16).toString("hex");
+    const resumeTokenB = crypto.randomBytes(16).toString("hex");
+    connA.roomId = roomId;
+    connB.roomId = roomId;
+    connA.lastSeenSeq = -1;
+    connB.lastSeenSeq = -1;
+    this.rooms.set(roomId, {
+      roomId,
+      participants: [connA.id, connB.id],
+      clientTokens: [entry.peers[0].clientToken, entry.peers[1].clientToken],
+      preferences: [entry.peers[0].preferences, entry.peers[1].preferences],
+      resumeTokens: [resumeTokenA, resumeTokenB],
+      createdAt: Date.now(),
+      lastActivityAt: Date.now()
+    });
+    this.totalMatches += 1;
+    this.send(connA.ws, {
+      type: "match:found",
+      roomId,
+      role: "initiator",
+      peerSummary: buildPeerSummary(entry.peers[1].preferences),
+      compatibilityScore: 100,
+      compatibilityReasons: ["Mutual rematch"],
+      peerAnonToken: entry.peers[1].clientToken,
+      resumeToken: resumeTokenA
+    });
+    this.send(connB.ws, {
+      type: "match:found",
+      roomId,
+      role: "responder",
+      peerSummary: buildPeerSummary(entry.peers[0].preferences),
+      compatibilityScore: 100,
+      compatibilityReasons: ["Mutual rematch"],
+      peerAnonToken: entry.peers[0].clientToken,
+      resumeToken: resumeTokenB
+    });
+    this.scheduleStatsBroadcast();
+  }
+  terminateRoom(roomId, actingConnId, reason, allowRematch = false) {
     const room = this.rooms.get(roomId);
-    if (!room) return;
+    if (!room) {
+      const pending = this.pendingResumes.get(roomId);
+      if (pending) {
+        clearTimeout(pending.timer);
+        this.pendingResumes.delete(roomId);
+        const stayingConn = this.connections.get(pending.stayingConnId);
+        if (stayingConn && stayingConn.id !== actingConnId) {
+          stayingConn.roomId = null;
+          stayingConn.lastSeenSeq = -1;
+          this.send(stayingConn.ws, { type: "session:ended", roomId, reason });
+        }
+      }
+      return;
+    }
     this.rooms.delete(roomId);
     this.presence.clearRoom(roomId);
-    for (const participantId of room.participants) {
+    let rematchId;
+    let rematchTokens;
+    let rematchExpiresAt;
+    if (allowRematch && reason === "peer_left" && room.preferences[0] && room.preferences[1]) {
+      rematchId = crypto.randomUUID();
+      rematchTokens = [
+        crypto.randomBytes(16).toString("hex"),
+        crypto.randomBytes(16).toString("hex")
+      ];
+      rematchExpiresAt = Date.now() + this.rematchWindowMs;
+      this.pendingRematches.set(rematchId, {
+        rematchId,
+        expiresAt: rematchExpiresAt,
+        peers: [
+          {
+            connId: room.participants[0],
+            clientToken: room.clientTokens[0],
+            token: rematchTokens[0],
+            preferences: room.preferences[0],
+            requested: false
+          },
+          {
+            connId: room.participants[1],
+            clientToken: room.clientTokens[1],
+            token: rematchTokens[1],
+            preferences: room.preferences[1],
+            requested: false
+          }
+        ]
+      });
+    }
+    for (let i = 0; i < room.participants.length; i++) {
+      const participantId = room.participants[i];
       const conn = this.connections.get(participantId);
       if (!conn) continue;
       conn.roomId = null;
@@ -1119,7 +1374,21 @@ var SignalingService = class {
         this.send(conn.ws, {
           type: "session:ended",
           roomId,
-          reason
+          reason,
+          ...rematchId && rematchTokens && rematchExpiresAt ? {
+            rematchId,
+            rematchToken: rematchTokens[i],
+            rematchExpiresAt
+          } : {}
+        });
+      } else if (rematchId && rematchTokens && rematchExpiresAt) {
+        this.send(conn.ws, {
+          type: "session:ended",
+          roomId,
+          reason,
+          rematchId,
+          rematchToken: rematchTokens[i],
+          rematchExpiresAt
         });
       }
     }
@@ -1129,7 +1398,59 @@ var SignalingService = class {
     this.matchmaking.dequeue(connectionId);
     const conn = this.connections.get(connectionId);
     if (conn?.roomId) {
-      this.terminateRoom(conn.roomId, connectionId, reason);
+      const room = this.rooms.get(conn.roomId);
+      if (room && (reason === "peer_disconnected" || reason === "timeout")) {
+        const droppedIdx = room.participants[0] === connectionId ? 0 : 1;
+        const stayingIdx = droppedIdx === 0 ? 1 : 0;
+        const stayingConn = this.connections.get(room.participants[stayingIdx]);
+        this.rooms.delete(room.roomId);
+        this.presence.clearRoom(room.roomId);
+        if (stayingConn) {
+          const heldRoomId = room.roomId;
+          const timer = setTimeout(() => {
+            const pending = this.pendingResumes.get(heldRoomId);
+            if (!pending) return;
+            this.pendingResumes.delete(heldRoomId);
+            const peerStillHere = this.connections.get(pending.stayingConnId);
+            if (peerStillHere) {
+              peerStillHere.roomId = null;
+              peerStillHere.lastSeenSeq = -1;
+              this.send(peerStillHere.ws, {
+                type: "session:ended",
+                roomId: heldRoomId,
+                reason: "peer_disconnected"
+              });
+            }
+            this.scheduleStatsBroadcast();
+          }, this.resumeGraceMs);
+          timer.unref?.();
+          this.pendingResumes.set(heldRoomId, {
+            roomId: heldRoomId,
+            stayingConnId: stayingConn.id,
+            stayingRoleIdx: stayingIdx,
+            droppedRoleIdx: droppedIdx,
+            droppedResumeToken: room.resumeTokens[droppedIdx],
+            stayingResumeToken: room.resumeTokens[stayingIdx],
+            clientTokens: room.clientTokens,
+            preferences: room.preferences,
+            expiresAt: Date.now() + this.resumeGraceMs,
+            timer
+          });
+          this.send(stayingConn.ws, {
+            type: "session:peer_reconnecting",
+            roomId: heldRoomId,
+            graceSec: Math.round(this.resumeGraceMs / 1e3)
+          });
+        }
+      } else {
+        this.terminateRoom(conn.roomId, connectionId, reason);
+      }
+    }
+    for (const [heldRoomId, pending] of this.pendingResumes.entries()) {
+      if (pending.stayingConnId === connectionId) {
+        clearTimeout(pending.timer);
+        this.pendingResumes.delete(heldRoomId);
+      }
     }
     this.presence.unregister(connectionId);
     this.connections.delete(connectionId);
@@ -1186,6 +1507,17 @@ var SignalingService = class {
         this.ipRateLimits.delete(key);
       } else {
         this.ipRateLimits.set(key, active);
+      }
+    }
+    for (const [id, rematch] of this.pendingRematches.entries()) {
+      if (now >= rematch.expiresAt) {
+        this.pendingRematches.delete(id);
+      }
+    }
+    for (const [ipHash, rec] of this.skipHistoryByIp.entries()) {
+      rec.timestamps = rec.timestamps.filter((t) => now - t < SKIP_WINDOW_MS);
+      if (rec.timestamps.length === 0 && now >= rec.cooldownUntil) {
+        this.skipHistoryByIp.delete(ipHash);
       }
     }
     this.matchmaking.pruneStaleState(new Set(this.connections.keys()));
@@ -1278,7 +1610,15 @@ async function createAppServer() {
         waiting: ops.aggregates.waiting,
         activeConversations: ops.aggregates.activeConversations,
         activeCalls: ops.aggregates.activeCalls
-      }
+      },
+      counters: {
+        totalVisits: ops.counters.totalVisits,
+        totalMatches: ops.counters.totalMatches,
+        totalMessages: ops.counters.totalMessages,
+        peakOnline: ops.counters.peakOnline,
+        uptimeSec: Math.round((Date.now() - startedAt) / 1e3)
+      },
+      countersResetOnRestart: true
     });
   });
   app.get("/api/stats", (_req, res) => {

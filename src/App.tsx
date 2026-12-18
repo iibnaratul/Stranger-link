@@ -6,6 +6,7 @@ import {
   readAge18Accepted,
   saveAge18Accepted,
 } from './core/preferences';
+import { readUiLocale, saveUiLocale, type UiLocale } from './core/i18n';
 import { detectNetworkProfile } from './core/recovery';
 import { SessionManager, type SessionSnapshot } from './core/session';
 import type { SafetySettings, UserPreferences } from './core/types';
@@ -29,6 +30,7 @@ const SecurityModelModal = lazy(() =>
 );
 
 export default function App() {
+  const [locale, setLocale] = useState<UiLocale>(() => readUiLocale());
   const [age18Accepted, setAge18Accepted] = useState<boolean>(() => readAge18Accepted());
   const [preferences, setPreferences] = useState<UserPreferences>(() =>
     createDefaultPreferences(readAge18Accepted()),
@@ -61,6 +63,11 @@ export default function App() {
     };
   }, [sessionManager]);
 
+  const handleLocaleChange = (next: UiLocale) => {
+    setLocale(next);
+    saveUiLocale(next);
+  };
+
   const handleSafetyChange = (next: SafetySettings) => {
     setSafetySettings(next);
     sessionManager.updateSafetySettings(next);
@@ -92,9 +99,11 @@ export default function App() {
     snapshot.lifecycle === 'ACTIVE' || snapshot.lifecycle === 'RECONNECTING';
 
   return (
-    <div className="min-h-screen bg-[#050507] text-[#F4F4F6]">
+    <div className="min-h-screen bg-[#12100E] text-[#F5F1EB]">
       <TopBar
         lifecycle={snapshot.lifecycle}
+        locale={locale}
+        onLocaleChange={handleLocaleChange}
         onOpenSettings={() => setShowSettings(true)}
         onOpenArchitecture={() => setShowArchitecture(true)}
         onPanicExit={handlePanicExit}
@@ -103,14 +112,21 @@ export default function App() {
 
       {(snapshot.lifecycle === 'IDLE' || snapshot.lifecycle === 'TERMINATED') && (
         <LandingWorkspace
+          locale={locale}
           preferences={preferences}
           age18Accepted={age18Accepted}
           onChange={setPreferences}
           onStartChatting={handleStartChatting}
+          onRequestRematch={() => sessionManager.requestRematch()}
           onOpenSettings={() => setShowSettings(true)}
           onOpenArchitecture={() => setShowArchitecture(true)}
+          onOpenReport={() => setShowReport(true)}
           lowBandwidthMode={safetySettings.lowBandwidthMode}
           endedReason={snapshot.endedReason}
+          rematch={snapshot.rematch}
+          completedChatsCount={snapshot.completedChatsCount}
+          serverWakingUp={snapshot.serverWakingUp}
+          skipCooldownSec={snapshot.skipCooldownSec}
           globalStats={snapshot.globalStats}
           presenceStatus={snapshot.presenceStatus}
           networkHealth={snapshot.networkHealth}
@@ -119,7 +135,9 @@ export default function App() {
 
       {isQueueOrHandshake && (
         <MatchmakingScreen
+          locale={locale}
           lifecycle={snapshot.lifecycle}
+          globalStats={snapshot.globalStats}
           queueStatus={snapshot.queueStatus}
           currentMode={preferences.matchingMode}
           peerSummary={snapshot.peerSummary}
@@ -136,6 +154,7 @@ export default function App() {
 
       {isChatActive && (
         <ChatWorkspace
+          locale={locale}
           snapshot={snapshot}
           safetySettings={safetySettings}
           onSendText={(text, exp, replyTo) => void sessionManager.sendChatMessage(text, exp, replyTo)}
@@ -155,6 +174,7 @@ export default function App() {
           onSelectGame={(id) => sessionManager.setActiveGame(id)}
           onGameAction={(g, a, d) => void sessionManager.sendGameAction(g, a, d)}
           onNextStranger={() => void sessionManager.nextStranger()}
+          onBlockAndLeave={() => sessionManager.blockAndLeave()}
           onLeaveSession={() => sessionManager.leaveSession()}
           onPanicExit={handlePanicExit}
           onOpenVerify={() => setShowVerify(true)}

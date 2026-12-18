@@ -108,6 +108,14 @@ export async function createAppServer() {
         activeConversations: ops.aggregates.activeConversations,
         activeCalls: ops.aggregates.activeCalls,
       },
+      counters: {
+        totalVisits: ops.counters.totalVisits,
+        totalMatches: ops.counters.totalMatches,
+        totalMessages: ops.counters.totalMessages,
+        peakOnline: ops.counters.peakOnline,
+        uptimeSec: Math.round((Date.now() - startedAt) / 1000),
+      },
+      countersResetOnRestart: true,
     });
   });
 

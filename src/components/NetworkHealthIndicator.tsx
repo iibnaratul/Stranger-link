@@ -74,7 +74,7 @@ export const NetworkHealthIndicator: React.FC<NetworkHealthIndicatorProps> = mem
             aria-expanded={expanded}
             aria-label={`Network health ${health.status}, latency ${latencyText}`}
             onClick={() => setExpanded((v) => !v)}
-            className={`inline-flex items-center gap-2 rounded-xl border bg-[#101115] px-2.5 py-1.5 text-[11px] font-medium transition-colors min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${style.border}`}
+            className={`inline-flex items-center gap-2 rounded-xl border bg-[#24201C] px-2.5 py-1.5 text-[11px] font-medium transition-colors min-h-[36px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544] ${style.border}`}
           >
             <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
               {style.pulse && !prefersReducedMotion && (
@@ -87,12 +87,12 @@ export const NetworkHealthIndicator: React.FC<NetworkHealthIndicatorProps> = mem
               <span className={`relative inline-flex h-2 w-2 rounded-full ${style.dot}`} />
             </span>
             <span className={`tracking-wide font-semibold ${style.text}`}>{health.status}</span>
-            <span aria-hidden="true" className="text-zinc-600">·</span>
-            <span className="font-mono-tabular text-zinc-200">{latencyText}</span>
+            <span aria-hidden="true" className="text-[#5C554C]">·</span>
+            <span className="font-mono-tabular text-[#F5F1EB]">{latencyText}</span>
             {expanded ? (
-              <ChevronUp className="h-3 w-3 text-zinc-400" aria-hidden="true" />
+              <ChevronUp className="h-3 w-3 text-[#ABA397]" aria-hidden="true" />
             ) : (
-              <ChevronDown className="h-3 w-3 text-zinc-400" aria-hidden="true" />
+              <ChevronDown className="h-3 w-3 text-[#ABA397]" aria-hidden="true" />
             )}
           </button>
 
@@ -100,7 +100,7 @@ export const NetworkHealthIndicator: React.FC<NetworkHealthIndicatorProps> = mem
             <div
               role="region"
               aria-label="Network Health Diagnostics"
-              className="absolute right-0 mt-2 w-64 rounded-xl border border-white/10 bg-[#101115] p-3.5 text-xs shadow-2xl z-40 space-y-2"
+              className="absolute right-0 mt-2 w-64 rounded-xl border border-[#F5F1EB]/12 bg-[#1B1815] p-3.5 text-xs shadow-2xl z-40 space-y-2"
             >
               <div className="flex items-center justify-between border-b border-white/10 pb-2">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-200">
