@@ -593,7 +593,7 @@ function resolveStaticDistDir(moduleDir, cwd = process.cwd()) {
       return dir;
     }
   }
-  return candidates[0];
+  return path.basename(moduleDir) === "dist-server" ? candidates[1] : candidates[0];
 }
 
 // server/signaling.ts

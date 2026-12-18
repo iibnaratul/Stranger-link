@@ -131,92 +131,97 @@ test('Live presence counter deduplicates tabs, ignores queue inflation, tracks c
   const wsTab2 = new WebSocket(baseUrl, { origin });
   const wsPeer = new WebSocket(baseUrl, { origin });
 
-  const msgsTab1: Array<Record<string, unknown>> = [];
-  wsTab1.on('message', (d) => msgsTab1.push(JSON.parse(d.toString())));
+  try {
+    const msgsTab1: Array<Record<string, unknown>> = [];
+    wsTab1.on('message', (d) => msgsTab1.push(JSON.parse(d.toString())));
 
-  await Promise.all([
-    new Promise((r) => wsTab1.on('open', r)),
-    new Promise((r) => wsTab2.on('open', r)),
-    new Promise((r) => wsPeer.on('open', r)),
-  ]);
+    await Promise.all([
+      new Promise((r) => wsTab1.on('open', r)),
+      new Promise((r) => wsTab2.on('open', r)),
+      new Promise((r) => wsPeer.on('open', r)),
+    ]);
 
-  // Register two tabs with same volatile key, one distinct peer
-  const sharedKey = 'aaaa1111bbbb2222cccc3333dddd4444';
-  const peerKey = 'eeee5555ffff6666aaaa7777bbbb8888';
+    // Register two tabs with same volatile key, one distinct peer
+    const sharedKey = 'aaaa1111bbbb2222cccc3333dddd4444';
+    const peerKey = 'eeee5555ffff6666aaaa7777bbbb8888';
 
-  wsTab1.send(JSON.stringify({ type: 'presence:register', presenceKey: sharedKey }));
-  wsTab2.send(JSON.stringify({ type: 'presence:register', presenceKey: sharedKey }));
-  wsPeer.send(JSON.stringify({ type: 'presence:register', presenceKey: peerKey }));
+    wsTab1.send(JSON.stringify({ type: 'presence:register', presenceKey: sharedKey }));
+    wsTab2.send(JSON.stringify({ type: 'presence:register', presenceKey: sharedKey }));
+    wsPeer.send(JSON.stringify({ type: 'presence:register', presenceKey: peerKey }));
 
-  await new Promise((r) => setTimeout(r, 350));
+    await new Promise((r) => setTimeout(r, 350));
 
-  const dedupStats = signaling.getGlobalStats();
-  assert.equal(dedupStats.online, 2, 'Two tabs sharing a presence key must count as 1 user');
-  assert.deepEqual(Object.keys(dedupStats).sort(), [
-    'activeCalls',
-    'activeConversations',
-    'online',
-    'updatedAt',
-    'waiting',
-  ]);
+    const dedupStats = signaling.getGlobalStats();
+    assert.equal(dedupStats.online, 2, 'Two tabs sharing a presence key must count as 1 user');
+    assert.deepEqual(Object.keys(dedupStats).sort(), [
+      'activeCalls',
+      'activeConversations',
+      'online',
+      'updatedAt',
+      'waiting',
+    ]);
 
-  // Joining queue must NOT inflate online count
-  const prefs = {
-    ageBracket: '25-34',
-    ageConfirmed18Plus: true,
-    mood: 'Calm',
-    feeling: 'Relaxed',
-    intention: 'Casual conversation',
-    locationMode: 'anywhere',
-    countryCode: '',
-    region: '',
-    language: 'English',
-    interests: [],
-    matchingMode: 'mood_compatible',
-  };
-  wsTab1.send(JSON.stringify({ type: 'queue:join', clientToken: 'tok-tab1-1111', preferences: prefs, blockedTokens: [] }));
-  await new Promise((r) => setTimeout(r, 150));
+    // Joining queue must NOT inflate online count
+    const prefs = {
+      ageBracket: '25-34',
+      ageConfirmed18Plus: true,
+      mood: 'Calm',
+      feeling: 'Relaxed',
+      intention: 'Casual conversation',
+      locationMode: 'anywhere',
+      countryCode: '',
+      region: '',
+      language: 'English',
+      interests: [],
+      matchingMode: 'mood_compatible',
+    };
+    wsTab1.send(JSON.stringify({ type: 'queue:join', clientToken: 'tok-tab1-1111', preferences: prefs, blockedTokens: [] }));
+    await new Promise((r) => setTimeout(r, 150));
 
-  const waitingStats = signaling.getGlobalStats();
-  assert.equal(waitingStats.online, 2);
-  assert.equal(waitingStats.waiting, 1);
+    const waitingStats = signaling.getGlobalStats();
+    assert.equal(waitingStats.online, 2);
+    assert.equal(waitingStats.waiting, 1);
 
-  // Match peer with tab1 -> activeConversations becomes 1, waiting becomes 0
-  wsPeer.send(JSON.stringify({ type: 'queue:join', clientToken: 'tok-peer-2222', preferences: prefs, blockedTokens: [] }));
-  await new Promise((r) => setTimeout(r, 200));
+    // Match peer with tab1 -> activeConversations becomes 1, waiting becomes 0
+    wsPeer.send(JSON.stringify({ type: 'queue:join', clientToken: 'tok-peer-2222', preferences: prefs, blockedTokens: [] }));
+    await new Promise((r) => setTimeout(r, 200));
 
-  const matchMsg = msgsTab1.find((m) => m.type === 'match:found');
-  assert.ok(matchMsg);
-  const roomId = String(matchMsg.roomId);
+    const matchMsg = msgsTab1.find((m) => m.type === 'match:found');
+    assert.ok(matchMsg);
+    const roomId = String(matchMsg.roomId);
 
-  const chatStats = signaling.getGlobalStats();
-  assert.equal(chatStats.online, 2);
-  assert.equal(chatStats.waiting, 0);
-  assert.equal(chatStats.activeConversations, 1);
+    const chatStats = signaling.getGlobalStats();
+    assert.equal(chatStats.online, 2);
+    assert.equal(chatStats.waiting, 0);
+    assert.equal(chatStats.activeConversations, 1);
 
-  // Mark call active -> activeCalls becomes 1
-  wsTab1.send(JSON.stringify({ type: 'session:call_state', roomId, active: true }));
-  await new Promise((r) => setTimeout(r, 150));
-  assert.equal(signaling.getGlobalStats().activeCalls, 1);
+    // Mark call active -> activeCalls becomes 1
+    wsTab1.send(JSON.stringify({ type: 'session:call_state', roomId, active: true }));
+    await new Promise((r) => setTimeout(r, 150));
+    assert.equal(signaling.getGlobalStats().activeCalls, 1);
 
-  // Disconnect peer -> room cleared, activeCalls & activeConversations drop to 0, online drops to 1
-  wsPeer.close();
-  await new Promise((r) => setTimeout(r, 350));
-  const afterDisconnect = signaling.getGlobalStats();
-  assert.equal(afterDisconnect.online, 1);
-  assert.equal(afterDisconnect.activeConversations, 0);
-  assert.equal(afterDisconnect.activeCalls, 0);
+    // Disconnect peer -> room cleared, activeCalls & activeConversations drop to 0, online drops to 1
+    wsPeer.close();
+    await new Promise((r) => setTimeout(r, 350));
+    const afterDisconnect = signaling.getGlobalStats();
+    assert.equal(afterDisconnect.online, 1);
+    assert.equal(afterDisconnect.activeConversations, 0);
+    assert.equal(afterDisconnect.activeCalls, 0);
 
-  // Close remaining tabs -> online drops to 0
-  wsTab1.close();
-  wsTab2.close();
-  await new Promise((r) => setTimeout(r, 150));
-  assert.equal(signaling.getGlobalStats().online, 0);
+    // Close remaining tabs -> online drops to 0
+    wsTab1.close();
+    wsTab2.close();
+    await new Promise((r) => setTimeout(r, 150));
+    assert.equal(signaling.getGlobalStats().online, 0);
 
-  // Hello frame must include real stats
-  assert.ok(msgsTab1.some((m) => m.type === 'hello' && typeof m.stats === 'object'));
-
-  signaling.stop();
-  server.close();
+    // Hello frame must include real stats
+    assert.ok(msgsTab1.some((m) => m.type === 'hello' && typeof m.stats === 'object'));
+  } finally {
+    wsTab1.close();
+    wsTab2.close();
+    wsPeer.close();
+    signaling.stop();
+    server.close();
+  }
 });
 

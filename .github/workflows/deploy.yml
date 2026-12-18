@@ -1,22 +1,36 @@
-name: Deploy (Manual Approval)
+name: Deploy to Render + Cloudflare (Manual Approval)
 
 on:
   workflow_dispatch:
     inputs:
       environment:
-        description: 'Target deployment environment'
+        description: 'Target GitHub Environment (holds Render/Cloudflare secrets & vars)'
         required: true
-        default: 'staging'
+        default: 'production'
         type: choice
         options:
           - staging
           - production
+      sync_render_env:
+        description: 'Sync GitHub Secrets & Variables to Render service env vars before deploy'
+        required: false
+        default: false
+        type: boolean
+      purge_cloudflare_cache:
+        description: 'Purge non-hashed HTML/SW/manifest URLs from Cloudflare edge after deploy'
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
 
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
 jobs:
-  prepare-and-verify:
+  verify-and-deploy:
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     steps:
@@ -34,7 +48,7 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Verify production build
+      - name: Verify lint, tests, frontend, and backend build
         env:
           BUILD_TIMESTAMP: ${{ github.event.repository.updated_at }}
         run: |
@@ -43,7 +57,136 @@ jobs:
           npm run build
           npm run build:server
 
-      - name: Deployment placeholder notice
+      - name: Sync environment variables and secrets to Render (optional)
+        if: ${{ inputs.sync_render_env == true }}
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+          APP_URL: ${{ vars.APP_URL }}
+          ALLOWED_ORIGINS: ${{ vars.ALLOWED_ORIGINS }}
+          STUN_URLS: ${{ vars.STUN_URLS }}
+          TRUST_PROXY_HOPS: ${{ vars.TRUST_PROXY_HOPS }}
+          CF_PROXY_ENABLED: ${{ vars.CF_PROXY_ENABLED }}
+          REPORT_RETENTION_HOURS: ${{ vars.REPORT_RETENTION_HOURS }}
+          TURN_URL: ${{ secrets.TURN_URL }}
+          TURN_USERNAME: ${{ secrets.TURN_USERNAME }}
+          TURN_CREDENTIAL: ${{ secrets.TURN_CREDENTIAL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          BUILD_TIMESTAMP: ${{ github.event.repository.updated_at }}
         run: |
-          echo "Build verified for ${{ inputs.environment }}."
-          echo "Configure your chosen WebSocket-capable Node host (Cloud Run, Fly.io, Railway, or VPS) secrets and deploy step here before enabling automated rollout."
+          if [ -z "$RENDER_API_KEY" ] || [ -z "$RENDER_SERVICE_ID" ]; then
+            echo "Skipping Render env sync: RENDER_API_KEY and/or RENDER_SERVICE_ID secret not set."
+            exit 0
+          fi
+
+          # Safely assemble JSON payload using jq from env vars (never prints secret values)
+          PAYLOAD=$(jq -n '
+            [
+              { key: "NODE_ENV", value: "production" },
+              (if env.APP_URL != "" then { key: "APP_URL", value: env.APP_URL } else empty end),
+              (if env.ALLOWED_ORIGINS != "" then { key: "ALLOWED_ORIGINS", value: env.ALLOWED_ORIGINS } else empty end),
+              (if env.STUN_URLS != "" then { key: "STUN_URLS", value: env.STUN_URLS } else empty end),
+              (if env.TRUST_PROXY_HOPS != "" then { key: "TRUST_PROXY_HOPS", value: env.TRUST_PROXY_HOPS } else empty end),
+              (if env.CF_PROXY_ENABLED != "" then { key: "CF_PROXY_ENABLED", value: env.CF_PROXY_ENABLED } else empty end),
+              (if env.REPORT_RETENTION_HOURS != "" then { key: "REPORT_RETENTION_HOURS", value: env.REPORT_RETENTION_HOURS } else empty end),
+              (if env.TURN_URL != "" then { key: "TURN_URL", value: env.TURN_URL } else empty end),
+              (if env.TURN_USERNAME != "" then { key: "TURN_USERNAME", value: env.TURN_USERNAME } else empty end),
+              (if env.TURN_CREDENTIAL != "" then { key: "TURN_CREDENTIAL", value: env.TURN_CREDENTIAL } else empty end),
+              (if env.GEMINI_API_KEY != "" then { key: "GEMINI_API_KEY", value: env.GEMINI_API_KEY } else empty end),
+              (if env.BUILD_TIMESTAMP != "" then { key: "BUILD_TIMESTAMP", value: env.BUILD_TIMESTAMP } else empty end)
+            ]
+          ')
+
+          # Merge safely by fetching existing Render env keys so unrelated keys are preserved
+          EXISTING=$(curl -fsS \
+            -H "Authorization: Bearer ${RENDER_API_KEY}" \
+            -H "Accept: application/json" \
+            "https://api.render.com/v1/services/${RENDER_SERVICE_ID}/env-vars" | jq '[.[] | .envVar]')
+
+          MERGED=$(jq -n --argjson existing "$EXISTING" --argjson updates "$PAYLOAD" '
+            ($existing | map({(.key): .value}) | add // {}) +
+            ($updates  | map({(.key): .value}) | add // {}) |
+            to_entries | map({ key: .key, value: .value })
+          ')
+
+          curl -fsS -o /dev/null -X PUT \
+            -H "Authorization: Bearer ${RENDER_API_KEY}" \
+            -H "Content-Type: application/json" \
+            -d "$MERGED" \
+            "https://api.render.com/v1/services/${RENDER_SERVICE_ID}/env-vars"
+
+          echo "Synced configured environment variables to Render service (values hidden)."
+
+      - name: Trigger Render deployment
+        id: render_deploy
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+        run: |
+          if [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
+            curl -fsS -o /dev/null -X POST "$RENDER_DEPLOY_HOOK_URL"
+            echo "triggered=true" >> "$GITHUB_OUTPUT"
+            echo "Render deploy triggered via deploy hook."
+          elif [ -n "$RENDER_API_KEY" ] && [ -n "$RENDER_SERVICE_ID" ]; then
+            curl -fsS -o /dev/null -X POST \
+              -H "Authorization: Bearer ${RENDER_API_KEY}" \
+              -H "Content-Type: application/json" \
+              -d '{"clearCache":"do_not_clear"}' \
+              "https://api.render.com/v1/services/${RENDER_SERVICE_ID}/deploys"
+            echo "triggered=true" >> "$GITHUB_OUTPUT"
+            echo "Render deploy triggered via API."
+          else
+            echo "triggered=false" >> "$GITHUB_OUTPUT"
+            echo "No Render deploy credentials set (RENDER_DEPLOY_HOOK_URL or RENDER_API_KEY + RENDER_SERVICE_ID)."
+            echo "Build verification succeeded. Follow docs/GITHUB_SECRETS.md to connect Render & Cloudflare."
+          fi
+
+      - name: Verify live /api/health endpoint
+        if: ${{ steps.render_deploy.outputs.triggered == 'true' && vars.APP_URL != '' }}
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          CLEAN_URL="${APP_URL%/}"
+          for i in $(seq 1 18); do
+            BODY=$(curl -fsS --max-time 10 "${CLEAN_URL}/api/health" || true)
+            if echo "$BODY" | jq -e '.ok == true' >/dev/null 2>&1; then
+              echo "Health check passed on attempt ${i}."
+              exit 0
+            fi
+            echo "Waiting for service wake/deploy (${i}/18)..."
+            sleep 10
+          done
+          echo "ERROR: ${CLEAN_URL}/api/health did not return ok:true within 180s."
+          exit 1
+
+      - name: Purge non-hashed shell files from Cloudflare cache (optional)
+        if: ${{ inputs.purge_cloudflare_cache == true && steps.render_deploy.outputs.triggered == 'true' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ZONE_ID" ] || [ -z "$APP_URL" ]; then
+            echo "Skipping Cloudflare cache purge: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID, or APP_URL not set."
+            exit 0
+          fi
+
+          CLEAN_URL="${APP_URL%/}"
+          PURGE_BODY=$(jq -n --arg base "$CLEAN_URL" '{
+            files: [
+              ($base + "/"),
+              ($base + "/index.html"),
+              ($base + "/sw.js"),
+              ($base + "/registerSW.js"),
+              ($base + "/manifest.webmanifest")
+            ]
+          }')
+
+          curl -fsS -o /dev/null -X POST \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d "$PURGE_BODY" \
+            "https://api.cloudflare.com/client/v4/zones/${CLOUDFLARE_ZONE_ID}/purge_cache"
+
+          echo "Purged HTML/SW/manifest URLs from Cloudflare edge cache."

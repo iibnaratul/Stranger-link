@@ -5,6 +5,7 @@ This guide covers a **single-instance, zero-database, zero-budget** production d
 - **Edge Proxy / DNS / DDoS**: Cloudflare Free plan (optional when using a custom domain; **cannot** proxy a bare `*.onrender.com` subdomain directly unless you own a custom domain on Cloudflare).
 - **Redis**: Disabled (single-instance volatile memory).
 - **Permanent User Storage**: None.
+- **GitHub Credentials Storage**: Store Render, Cloudflare, and optional runtime credentials in GitHub Actions Secrets & Variables — see [GITHUB_SECRETS.md](GITHUB_SECRETS.md).
 
 ---
 

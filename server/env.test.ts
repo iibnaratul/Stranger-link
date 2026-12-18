@@ -116,7 +116,18 @@ test('STUN-only ICE server configuration accurately reports no TURN server confi
   assert.equal(hasConfiguredTurnServer(withTurn), true);
 });
 
-test('resolveStaticDistDir resolves dist/ cleanly from nested dist-server directory', () => {
-  const distFromNested = resolveStaticDistDir(path.resolve(process.cwd(), 'dist-server'));
-  assert.equal(distFromNested, path.resolve(process.cwd(), 'dist'));
+test('resolveStaticDistDir resolves dist/ cleanly from nested dist-server directory', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sl-dist-test-'));
+  try {
+    const fakeDist = path.join(tmpRoot, 'dist');
+    const fakeDistServer = path.join(tmpRoot, 'dist-server');
+    fs.mkdirSync(fakeDist, { recursive: true });
+    fs.mkdirSync(fakeDistServer, { recursive: true });
+    fs.writeFileSync(path.join(fakeDist, 'index.html'), '<!doctype html>');
+    assert.equal(resolveStaticDistDir(fakeDistServer, tmpRoot), fakeDist);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
 });
