@@ -1,0 +1,273 @@
+export type AgeBracket = '18-24' | '25-34' | '35-44' | '45+';
+
+export type MoodOption =
+  | 'Happy'
+  | 'Sad'
+  | 'Bored'
+  | 'Curious'
+  | 'Relaxed'
+  | 'Excited'
+  | 'Thoughtful'
+  | 'Lonely';
+
+export type FeelingOption =
+  | 'Calm'
+  | 'Restless'
+  | 'Hopeful'
+  | 'Overwhelmed'
+  | 'Reflective'
+  | 'Playful'
+  | 'Grateful'
+  | 'Stressed';
+
+export type IntentionOption =
+  | 'Casual conversation'
+  | 'Deep conversation'
+  | 'Make someone smile'
+  | 'Practice a language'
+  | 'Discuss ideas'
+  | 'Share experiences'
+  | 'Play games'
+  | 'Just listen';
+
+export type LocationMode =
+  | 'anywhere'
+  | 'same_country'
+  | 'same_region'
+  | 'manual_country';
+
+export type LanguageOption =
+  | 'English'
+  | 'বাংলা'
+  | 'Banglish'
+  | 'Hindi'
+  | 'Arabic'
+  | 'Any language';
+
+export type MatchingMode =
+  | 'mood_compatible'
+  | 'same_interest'
+  | 'random_global'
+  | 'language_practice'
+  | 'deep_talk'
+  | 'casual'
+  | 'game_mode';
+
+export interface UserPreferences {
+  ageBracket: AgeBracket;
+  ageConfirmed18Plus: boolean;
+  mood: MoodOption;
+  feeling: FeelingOption;
+  intention: IntentionOption;
+  locationMode: LocationMode;
+  countryCode: string;
+  region: string;
+  language: LanguageOption;
+  interests: string[];
+  matchingMode: MatchingMode;
+}
+
+export type SessionLifecycleState =
+  | 'IDLE'
+  | 'WAITING'
+  | 'MATCH_FOUND'
+  | 'NEGOTIATING'
+  | 'ENCRYPTION_READY'
+  | 'ACTIVE'
+  | 'RECONNECTING'
+  | 'TERMINATED'
+  | 'ERROR';
+
+export type ExpirationPreset = 'view_once' | '10s' | '30s' | '1m' | '5m';
+
+export interface PeerPublicSummary {
+  ageBracket: AgeBracket;
+  mood: MoodOption;
+  feeling: FeelingOption;
+  intention: IntentionOption;
+  language: LanguageOption;
+  interests: string[];
+  regionLabel: string;
+}
+
+export interface IceServerConfig {
+  urls: string | string[];
+  username?: string;
+  credential?: string;
+}
+
+export type TransportKind = 'webrtc_p2p' | 'webrtc_relay' | 'ws_e2ee_fallback' | 'none';
+
+export interface PrivacyIndicatorsState {
+  e2eeVerified: boolean;
+  sasConfirmed: boolean;
+  transportKind: TransportKind;
+  relayOnlyEnabled: boolean;
+  ephemeralMemoryOnly: boolean;
+  expiringModeActive: boolean;
+  cameraActive: boolean;
+  microphoneActive: boolean;
+}
+
+export interface ChatReaction {
+  emoji: string;
+  from: 'self' | 'peer';
+}
+
+export interface EphemeralMessage {
+  id: string;
+  sender: 'self' | 'peer' | 'system';
+  kind: 'text' | 'photo' | 'video' | 'voice' | 'game_event';
+  text?: string;
+  replyToId?: string;
+  replyPreview?: string;
+  createdAt: number;
+  expiration: ExpirationPreset;
+  expiresAt?: number;
+  viewedAt?: number;
+  deliveryState: 'sending' | 'sent' | 'delivered' | 'read';
+  reactions: ChatReaction[];
+  moderationFlag?: ModerationResult;
+  media?: EphemeralMediaPayload;
+}
+
+export interface EphemeralMediaPayload {
+  id: string;
+  mediaType: 'photo' | 'video' | 'voice';
+  mimeType: string;
+  sizeBytes: number;
+  objectUrl?: string;
+  durationSec?: number;
+  blurBeforeOpen: boolean;
+  opened: boolean;
+  expired: boolean;
+  expiration: 'view_once' | '10s' | '30s';
+  expiresAt?: number;
+  transferProgress: number; // 0..1
+}
+
+export interface ModerationResult {
+  flagged: boolean;
+  severity: 'none' | 'advisory' | 'warning' | 'critical';
+  categories: string[];
+  matches: string[];
+  recommendation: string;
+}
+
+export type GameId =
+  | 'would_you_rather'
+  | 'truth_or_dare'
+  | 'twenty_questions'
+  | 'word_association'
+  | 'guess_drawing'
+  | 'two_truths_lie'
+  | 'collaborative_story';
+
+export interface GameSyncPayload {
+  gameId: GameId;
+  action: string;
+  data: Record<string, unknown>;
+  senderTurnId: string;
+  ts: number;
+}
+
+export interface SafetySettings {
+  relayOnlyIce: boolean;
+  lowBandwidthMode: boolean;
+  blurIncomingMedia: boolean;
+  defaultExpiration: ExpirationPreset;
+  privateModeNoCache: boolean;
+  moderationLevel: 'standard' | 'strict';
+  allowCloudTranslation: boolean;
+}
+
+export interface GlobalPresenceStats {
+  online: number;
+  waiting: number;
+  activeConversations: number;
+  activeCalls: number;
+  updatedAt: number;
+}
+
+export type ClientSignalMessage =
+  | {
+      type: 'presence:register';
+      presenceKey: string;
+    }
+  | {
+      type: 'session:call_state';
+      roomId: string;
+      active: boolean;
+    }
+  | {
+      type: 'queue:join';
+      clientToken: string;
+      preferences: UserPreferences;
+      blockedTokens: string[];
+    }
+  | { type: 'queue:cancel' }
+  | { type: 'queue:mode'; matchingMode: MatchingMode }
+  | { type: 'signal:ecdh'; roomId: string; publicKeyJwk: JsonWebKey }
+  | { type: 'signal:offer'; roomId: string; sdp: RTCSessionDescriptionInit }
+  | { type: 'signal:answer'; roomId: string; sdp: RTCSessionDescriptionInit }
+  | { type: 'signal:ice'; roomId: string; candidate: RTCIceCandidateInit }
+  | {
+      type: 'signal:relay_envelope';
+      roomId: string;
+      iv: string;
+      ciphertext: string;
+      channel: 'text' | 'media' | 'game';
+      seq: number;
+    }
+  | { type: 'session:leave'; roomId: string; reason: 'next' | 'leave' | 'panic' | 'block' }
+  | { type: 'session:block'; roomId: string }
+  | { type: 'ping'; ts: number };
+
+export type ServerSignalMessage =
+  | {
+      type: 'hello';
+      connectionId: string;
+      iceServers: IceServerConfig[];
+      serverTime: number;
+      stats: GlobalPresenceStats;
+    }
+  | {
+      type: 'presence:stats';
+      stats: GlobalPresenceStats;
+    }
+  | {
+      type: 'queue:status';
+      position: number;
+      queueSize: number;
+      waitMs: number;
+      relaxationStage: 0 | 1 | 2 | 3;
+      note: string;
+    }
+  | {
+      type: 'match:found';
+      roomId: string;
+      role: 'initiator' | 'responder';
+      peerSummary: PeerPublicSummary;
+      compatibilityScore: number;
+      compatibilityReasons: string[];
+      peerAnonToken: string;
+    }
+  | { type: 'signal:ecdh'; roomId: string; publicKeyJwk: JsonWebKey }
+  | { type: 'signal:offer'; roomId: string; sdp: RTCSessionDescriptionInit }
+  | { type: 'signal:answer'; roomId: string; sdp: RTCSessionDescriptionInit }
+  | { type: 'signal:ice'; roomId: string; candidate: RTCIceCandidateInit }
+  | {
+      type: 'signal:relay_envelope';
+      roomId: string;
+      iv: string;
+      ciphertext: string;
+      channel: 'text' | 'media' | 'game';
+      seq: number;
+    }
+  | {
+      type: 'session:ended';
+      roomId: string;
+      reason: 'peer_left' | 'peer_disconnected' | 'panic' | 'blocked' | 'timeout';
+    }
+  | { type: 'error'; code: string; message: string }
+  | { type: 'pong'; ts: number };

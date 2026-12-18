@@ -1,0 +1,49 @@
+name: Deploy (Manual Approval)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target deployment environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-and-verify:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Verify production build
+        env:
+          BUILD_TIMESTAMP: ${{ github.event.repository.updated_at }}
+        run: |
+          npm run lint
+          npm test
+          npm run build
+          npm run build:server
+
+      - name: Deployment placeholder notice
+        run: |
+          echo "Build verified for ${{ inputs.environment }}."
+          echo "Configure your chosen WebSocket-capable Node host (Cloud Run, Fly.io, Railway, or VPS) secrets and deploy step here before enabling automated rollout."

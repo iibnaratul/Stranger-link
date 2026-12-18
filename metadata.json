@@ -1,0 +1,6 @@
+{
+  "name": "STRANGER//LINK",
+  "description": "Privacy-first ephemeral stranger communication platform. No profiles, no message databases, end-to-end encrypted peer-to-peer chat, voice, video, and games.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
