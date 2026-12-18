@@ -2,7 +2,9 @@ import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   createDefaultPreferences,
   createDefaultSafetySettings,
-  validatePreferencesForQueue,
+  prepareQuickStartPreferences,
+  readAge18Accepted,
+  saveAge18Accepted,
 } from './core/preferences';
 import { detectNetworkProfile } from './core/recovery';
 import { SessionManager, type SessionSnapshot } from './core/session';
@@ -27,7 +29,10 @@ const SecurityModelModal = lazy(() =>
 );
 
 export default function App() {
-  const [preferences, setPreferences] = useState<UserPreferences>(() => createDefaultPreferences());
+  const [age18Accepted, setAge18Accepted] = useState<boolean>(() => readAge18Accepted());
+  const [preferences, setPreferences] = useState<UserPreferences>(() =>
+    createDefaultPreferences(readAge18Accepted()),
+  );
   const [safetySettings, setSafetySettings] = useState<SafetySettings>(() => {
     const base = createDefaultSafetySettings();
     const net = detectNetworkProfile();
@@ -61,13 +66,14 @@ export default function App() {
     sessionManager.updateSafetySettings(next);
   };
 
-  const handleStartMatching = () => {
-    const check = validatePreferencesForQueue(preferences);
-    if (!check.valid) {
-      document.getElementById('preferences')?.scrollIntoView({ behavior: 'smooth' });
-      return;
+  const handleStartChatting = () => {
+    const readyPrefs = prepareQuickStartPreferences(preferences);
+    if (!age18Accepted) {
+      saveAge18Accepted();
+      setAge18Accepted(true);
     }
-    void sessionManager.startMatchmaking(preferences);
+    setPreferences(readyPrefs);
+    void sessionManager.startMatchmaking(readyPrefs);
   };
 
   const handlePanicExit = () => {
@@ -92,14 +98,15 @@ export default function App() {
         onOpenSettings={() => setShowSettings(true)}
         onOpenArchitecture={() => setShowArchitecture(true)}
         onPanicExit={handlePanicExit}
-        onPrimaryStart={handleStartMatching}
+        onPrimaryStart={handleStartChatting}
       />
 
       {(snapshot.lifecycle === 'IDLE' || snapshot.lifecycle === 'TERMINATED') && (
         <LandingWorkspace
           preferences={preferences}
+          age18Accepted={age18Accepted}
           onChange={setPreferences}
-          onFindStranger={() => void sessionManager.startMatchmaking(preferences)}
+          onStartChatting={handleStartChatting}
           onOpenSettings={() => setShowSettings(true)}
           onOpenArchitecture={() => setShowArchitecture(true)}
           lowBandwidthMode={safetySettings.lowBandwidthMode}

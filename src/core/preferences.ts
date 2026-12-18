@@ -114,19 +114,55 @@ export const COUNTRY_OPTIONS = [
   { code: 'JP', name: 'Japan' },
 ];
 
-export function createDefaultPreferences(): UserPreferences {
+export const AGE_18_STORAGE_KEY = 'strangerlink_age_18_confirmed_v1';
+
+export function readAge18Accepted(): boolean {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return false;
+    return window.localStorage.getItem(AGE_18_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveAge18Accepted(): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(AGE_18_STORAGE_KEY, '1');
+  } catch {
+    // Ignore storage errors in restricted/private browsers
+  }
+}
+
+export function createDefaultPreferences(ageConfirmed = false): UserPreferences {
   return {
     ageBracket: '18-24',
-    ageConfirmed18Plus: false,
+    ageConfirmed18Plus: ageConfirmed,
     mood: 'Curious',
     feeling: 'Calm',
     intention: 'Casual conversation',
     locationMode: 'anywhere',
     countryCode: '',
     region: 'South Asia',
-    language: 'English',
+    language: 'Any language',
     interests: [],
     matchingMode: 'mood_compatible',
+  };
+}
+
+/**
+ * Prepares preferences for one-tap matchmaking:
+ * - Always marks ageConfirmed18Plus = true (invoked directly by the Start Chatting action).
+ * - Never blocks on optional location/country fields; falls back cleanly to 'anywhere'.
+ */
+export function prepareQuickStartPreferences(prefs: UserPreferences): UserPreferences {
+  const needsCountry =
+    (prefs.locationMode === 'manual_country' || prefs.locationMode === 'same_country') &&
+    !prefs.countryCode;
+  return {
+    ...prefs,
+    ageConfirmed18Plus: true,
+    locationMode: needsCountry ? 'anywhere' : prefs.locationMode,
   };
 }
 
