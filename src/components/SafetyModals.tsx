@@ -91,6 +91,14 @@ export const SafetyVerifyModal: React.FC<{
   );
 };
 
+const QUICK_REPORT_REASONS: Array<{ value: string; labelBn: string; labelEn: string }> = [
+  { value: 'Harassment or Threats', labelBn: 'হুমকি বা হয়রানি', labelEn: 'Harassment or threats' },
+  { value: 'Non-consensual Sexual Content', labelBn: 'অশ্লীল বা আপত্তিকর কথা', labelEn: 'Unwanted sexual content' },
+  { value: 'Underage Participant Suspected', labelBn: 'অপ্রাপ্তবয়স্ক সন্দেহ', labelEn: 'Underage suspected' },
+  { value: 'Spam / Phishing / Malware', labelBn: 'স্প্যাম বা প্রতারণা', labelEn: 'Spam / phishing / scam' },
+  { value: 'Other Safety Issue', labelBn: 'অন্যান্য সমস্যা', labelEn: 'Other safety issue' },
+];
+
 export const ReportModal: React.FC<{
   messages: EphemeralMessage[];
   onSubmit: (
@@ -101,10 +109,10 @@ export const ReportModal: React.FC<{
   onBlockAndLeave: () => void;
   onClose: () => void;
 }> = ({ messages, onSubmit, onBlockAndLeave, onClose }) => {
-  const [reason, setReason] = useState('Harassment or Threats');
   const [details, setDetails] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [submitting, setSubmitting] = useState(false);
+  const [showOptional, setShowOptional] = useState(false);
+  const [submittingReason, setSubmittingReason] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<{ reportId: string; expiresAt: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -112,12 +120,12 @@ export const ReportModal: React.FC<{
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
+  // Tap 1 opens this modal; Tap 2 on any quick reason submits immediately!
+  const submitQuickReason = async (reasonValue: string) => {
+    setSubmittingReason(reasonValue);
     setError(null);
-    const res = await onSubmit(reason, details, selectedIds);
-    setSubmitting(false);
+    const res = await onSubmit(reasonValue, details, selectedIds);
+    setSubmittingReason(null);
     if (!res.ok || !res.reportId) {
       setError(res.error || 'Could not submit report.');
       return;
@@ -129,129 +137,145 @@ export const ReportModal: React.FC<{
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Report Abuse"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      aria-label="রিপোর্ট ও ব্লক"
+      data-testid="report-modal"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4 backdrop-blur-sm"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#101115] p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-white/10 pb-3">
-          <h2 className="font-display text-base font-semibold text-white flex items-center gap-2">
-            <Flag className="h-4 w-4 text-rose-400" />
-            Report & Block Stranger
+      <div className="w-full max-w-lg rounded-t-3xl sm:rounded-2xl border border-[#F5F1EB]/12 bg-[#1B1815] p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between border-b border-[#F5F1EB]/10 pb-3">
+          <h2 className="font-display text-base font-semibold text-[#F5F1EB] flex items-center gap-2">
+            <Flag className="h-4 w-4 text-[#E5484D]" aria-hidden="true" />
+            <span>রিপোর্ট ও ব্লক করো</span>
           </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close report modal"
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10"
+            aria-label="রিপোর্ট বন্ধ করো"
+            className="flex h-12 w-12 items-center justify-center rounded-xl text-[#ABA397] hover:bg-[#24201C] cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         {receipt ? (
-          <div className="space-y-4">
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-200 space-y-1">
-              <p className="font-semibold">Report submitted ({receipt.reportId})</p>
+          <div className="space-y-4" data-testid="report-receipt">
+            <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4 text-xs text-emerald-200 space-y-1.5">
+              <p className="font-semibold text-sm">রিপোর্ট জমা হয়েছে ({receipt.reportId})</p>
               <p>
-                Selected evidence is isolated from ephemeral chat memory and scheduled for automatic
-                deletion at {new Date(receipt.expiresAt).toLocaleString()}.
+                সাধারণ চ্যাট কখনোই জমা রাখা হয় না। এই রিপোর্টটি ২৪ ঘণ্টার মধ্যে স্বয়ংক্রিয়ভাবে মুছে যাবে।
               </p>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-[#F5F1EB]/15 px-4 py-2.5 text-xs font-medium text-[#F5F1EB] min-h-[48px] cursor-pointer"
+              >
+                বন্ধ করো
+              </button>
               <button
                 type="button"
                 onClick={onBlockAndLeave}
-                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white min-h-[44px]"
+                aria-label="ব্লক করে এখনই বের হয়ে যাও"
+                className="rounded-xl bg-[#E5484D] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#DC3D43] min-h-[48px] cursor-pointer"
               >
-                Block & Disconnect Now
+                ব্লক ও ডিসকানেক্ট করো
               </button>
             </div>
           </div>
         ) : (
-          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Ordinary conversations are never stored. Submitting a report explicitly sends only
-              the selected evidence snippets below to a temporary moderation queue with automatic
-              24-hour deletion.
+          <div className="space-y-3">
+            <p className="text-xs text-[#ABA397] leading-relaxed">
+              যেকোনো একটা কারণে ট্যাপ করলেই রিপোর্ট সাথে সাথে জমা হয়ে যাবে (সর্বোচ্চ ২ ট্যাপ)।
             </p>
 
-            <div className="space-y-1.5">
-              <label htmlFor="report-reason" className="block text-xs font-medium text-zinc-300">
-                Reason
-              </label>
-              <select
-                id="report-reason"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-[#17181f] px-3 py-2 text-xs text-white min-h-[44px]"
-              >
-                <option value="Harassment or Threats">Harassment or Threats</option>
-                <option value="Non-consensual Sexual Content">Non-consensual Sexual Content</option>
-                <option value="Underage Participant Suspected">Underage Participant Suspected</option>
-                <option value="Spam / Phishing / Malware">Spam / Phishing / Malware</option>
-                <option value="Other Safety Issue">Other Safety Issue</option>
-              </select>
+            <div className="grid grid-cols-1 gap-2">
+              {QUICK_REPORT_REASONS.map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  data-testid={`quick-report-${item.value.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+                  disabled={submittingReason !== null}
+                  onClick={() => void submitQuickReason(item.value)}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#E5484D]/30 bg-[#24201C] px-4 py-3 text-left hover:border-[#E5484D] hover:bg-[#E5484D]/12 disabled:opacity-50 min-h-[50px] cursor-pointer transition-colors"
+                >
+                  <span className="text-sm font-medium text-[#F5F1EB]">{item.labelBn}</span>
+                  <span className="text-[11px] text-[#ABA397] shrink-0">
+                    {submittingReason === item.value ? 'পাঠানো হচ্ছে…' : item.labelEn}
+                  </span>
+                </button>
+              ))}
             </div>
 
-            {messages.filter((m) => m.kind === 'text').length > 0 && (
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-zinc-300">
-                  Optional: attach specific messages as evidence
-                </p>
-                <div className="max-h-32 overflow-y-auto space-y-1 rounded-xl border border-white/10 bg-[#17181f] p-2">
-                  {messages
-                    .filter((m) => m.kind === 'text' && m.text)
-                    .slice(-10)
-                    .map((m) => (
-                      <label key={m.id} className="flex items-start gap-2 text-xs text-zinc-300 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={selectedIds.includes(m.id)}
-                          onChange={() => toggleId(m.id)}
-                          className="mt-0.5 h-3.5 w-3.5"
-                        />
-                        <span className="truncate">
-                          [{m.sender === 'peer' ? 'Stranger' : 'You'}] {m.text}
-                        </span>
-                      </label>
-                    ))}
-                </div>
+            {error && <p className="text-xs text-[#E5484D]">{error}</p>}
+
+            {/* Optional details / evidence collapsible */}
+            <button
+              type="button"
+              onClick={() => setShowOptional((v) => !v)}
+              className="text-xs text-[#ABA397] underline hover:text-[#F5F1EB] min-h-[40px] cursor-pointer"
+            >
+              {showOptional ? 'বিস্তারিত লুকাও' : '+ বিস্তারিত বা মেসেজ যোগ করো (ঐচ্ছিক)'}
+            </button>
+
+            {showOptional && (
+              <div className="space-y-3 rounded-xl border border-[#F5F1EB]/10 bg-[#171412] p-3.5">
+                {messages.filter((m) => m.kind === 'text').length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-[#F5F1EB]">
+                      ঐচ্ছিক: প্রমাণ হিসেবে নির্দিষ্ট মেসেজ বেছে নাও
+                    </p>
+                    <div className="max-h-28 overflow-y-auto space-y-1">
+                      {messages
+                        .filter((m) => m.kind === 'text' && m.text)
+                        .slice(-10)
+                        .map((m) => (
+                          <label key={m.id} className="flex items-start gap-2 text-xs text-[#ABA397] cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.includes(m.id)}
+                              onChange={() => toggleId(m.id)}
+                              className="mt-0.5 h-4 w-4"
+                            />
+                            <span className="truncate">
+                              [{m.sender === 'peer' ? 'Stranger' : 'You'}] {m.text}
+                            </span>
+                          </label>
+                        ))}
+                    </div>
+                  </div>
+                )}
+
+                <textarea
+                  aria-label="অতিরিক্ত তথ্য"
+                  value={details}
+                  onChange={(e) => setDetails(e.target.value)}
+                  rows={2}
+                  maxLength={800}
+                  placeholder="অতিরিক্ত কিছু লিখতে চাইলে..."
+                  className="w-full rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] p-3 text-xs text-[#F5F1EB]"
+                />
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <label htmlFor="report-details" className="block text-xs font-medium text-zinc-300">
-                Additional context (optional)
-              </label>
-              <textarea
-                id="report-details"
-                value={details}
-                onChange={(e) => setDetails(e.target.value)}
-                rows={3}
-                maxLength={800}
-                className="w-full rounded-xl border border-white/15 bg-[#17181f] p-3 text-xs text-white"
-              />
-            </div>
-
-            {error && <p className="text-xs text-rose-400">{error}</p>}
-
-            <div className="flex flex-wrap justify-between gap-2 pt-1">
+            <div className="flex flex-wrap justify-between gap-2 pt-2 border-t border-[#F5F1EB]/8">
               <button
                 type="button"
                 onClick={onBlockAndLeave}
-                className="rounded-xl border border-rose-500/40 px-3.5 py-2 text-xs font-medium text-rose-300 hover:bg-rose-500/10 min-h-[44px]"
+                aria-label="রিপোর্ট ছাড়াই ব্লক করো"
+                className="rounded-xl border border-[#E5484D]/40 px-4 py-2.5 text-xs font-medium text-[#E5484D] hover:bg-[#E5484D]/12 min-h-[48px] cursor-pointer"
               >
-                Block Without Reporting
+                রিপোর্ট ছাড়াই ব্লক করো
               </button>
               <button
-                type="submit"
-                disabled={submitting}
-                className="rounded-xl bg-rose-600 px-5 py-2 text-xs font-semibold text-white hover:bg-rose-500 min-h-[44px]"
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-[#F5F1EB]/12 px-4 py-2.5 text-xs text-[#ABA397] hover:text-[#F5F1EB] min-h-[48px] cursor-pointer"
               >
-                {submitting ? 'Submitting...' : 'Submit Report'}
+                বাতিল
               </button>
             </div>
-          </form>
+          </div>
         )}
       </div>
     </div>

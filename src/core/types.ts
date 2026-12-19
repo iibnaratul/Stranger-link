@@ -189,6 +189,40 @@ export interface GlobalPresenceStats {
   updatedAt: number;
 }
 
+export type RefSource = 'group' | 'fb' | 'wa';
+
+export interface SameSkyPayload {
+  cityId: string;
+  cityBn: string;
+  cityInBn: string;
+  cityEn: string;
+  labelBn: string;
+  labelEn: string;
+  emoji: string;
+  shared: boolean;
+}
+
+export interface WaitDurationBuckets {
+  lt5s: number;
+  '5to15s': number;
+  '15to60s': number;
+  gt60s: number;
+}
+
+export interface ChatDurationBuckets {
+  lt1m: number;
+  '1to5m': number;
+  '5to15m': number;
+  gt15m: number;
+}
+
+export interface RefCounters {
+  group: number;
+  fb: number;
+  wa: number;
+  other: number;
+}
+
 export interface AggregateCounters {
   totalVisits: number;
   totalMatches: number;
@@ -201,6 +235,31 @@ export type ClientSignalMessage =
   | {
       type: 'presence:register';
       presenceKey: string;
+      ref?: RefSource | null;
+      authorKey?: string;
+      alias?: string;
+      mood?: string;
+      allowDirectChat?: boolean;
+    }
+  | {
+      type: 'identity:update';
+      authorKey?: string;
+      alias: string;
+      mood: string;
+      allowDirectChat: boolean;
+    }
+  | {
+      type: 'chat_handoff:request';
+      targetAuthorRef: string;
+      preferences: UserPreferences;
+      clientToken: string;
+    }
+  | {
+      type: 'chat_handoff:respond';
+      handoffId: string;
+      accept: boolean;
+      preferences?: UserPreferences;
+      clientToken?: string;
     }
   | {
       type: 'session:call_state';
@@ -259,15 +318,30 @@ export type ServerSignalMessage =
       roomId: string;
       role: 'initiator' | 'responder';
       peerSummary: PeerPublicSummary;
+      peerAlias?: string;
+      peerMood?: string;
       compatibilityScore: number;
       compatibilityReasons: string[];
       peerAnonToken: string;
       resumeToken?: string;
     }
+  | {
+      type: 'chat_handoff:incoming';
+      handoffId: string;
+      fromAlias: string;
+      fromMood: string;
+      expiresAt: number;
+    }
+  | {
+      type: 'chat_handoff:status';
+      handoffId: string;
+      status: 'sent' | 'declined' | 'offline' | 'expired';
+    }
   | { type: 'session:peer_reconnecting'; roomId: string; graceSec: number }
   | { type: 'session:peer_resumed'; roomId: string }
   | { type: 'session:resumed'; roomId: string }
   | { type: 'session:rematch_status'; rematchId: string; status: 'waiting' | 'peer_requested' | 'expired' }
+  | { type: 'session:server_restarting'; graceSec: number; messageBn: string; messageEn: string }
   | { type: 'signal:ecdh'; roomId: string; publicKeyJwk: JsonWebKey }
   | { type: 'signal:offer'; roomId: string; sdp: RTCSessionDescriptionInit }
   | { type: 'signal:answer'; roomId: string; sdp: RTCSessionDescriptionInit }

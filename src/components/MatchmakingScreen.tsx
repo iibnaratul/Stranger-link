@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Loader2, ShieldCheck, X } from 'lucide-react';
+import { Bell, CheckCircle2, Loader2, ShieldCheck, X } from 'lucide-react';
 import { UI_STRINGS, type UiLocale } from '../core/i18n';
+import { getDhakaAddaStatus } from '../core/adda';
 import { MATCHING_MODES } from '../core/preferences';
+import { playSubtleNotificationChime } from '../core/conversationControls';
 import type {
   GlobalPresenceStats,
   MatchingMode,
@@ -54,23 +56,61 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
   onCancel,
 }) => {
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [notifyEnabled, setNotifyEnabled] = useState(false);
+  const titleBackupRef = useRef<string>('STRANGER//LINK');
+  const flashTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const strings = UI_STRINGS[locale];
+  const addaStatus = getDhakaAddaStatus();
 
   useEffect(() => {
+    if (typeof document !== 'undefined') {
+      titleBackupRef.current = document.title;
+    }
     const start = Date.now();
     const timer = setInterval(() => {
       setElapsedSec(Math.floor((Date.now() - start) / 1000));
     }, 1000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      if (flashTimerRef.current) {
+        clearInterval(flashTimerRef.current);
+        flashTimerRef.current = null;
+      }
+      if (typeof document !== 'undefined') {
+        document.title = titleBackupRef.current;
+      }
+    };
   }, [lifecycle]);
+
+  // Flash tab title & play gentle chime on match when user enabled "notify me"
+  useEffect(() => {
+    if (notifyEnabled && lifecycle === 'MATCH_FOUND') {
+      playSubtleNotificationChime();
+      if (typeof document !== 'undefined') {
+        let on = false;
+        flashTimerRef.current = setInterval(() => {
+          on = !on;
+          document.title = on ? '🔥 ম্যাচ পাওয়া গেছে! — STRANGER//LINK' : titleBackupRef.current;
+        }, 700);
+        setTimeout(() => {
+          if (flashTimerRef.current) {
+            clearInterval(flashTimerRef.current);
+            flashTimerRef.current = null;
+          }
+          document.title = titleBackupRef.current;
+        }, 12_000);
+      }
+    }
+  }, [lifecycle, notifyEnabled]);
 
   const activeIdx = LIFECYCLE_STEPS.findIndex((s) => s.state === lifecycle);
   const queueLooksSolo =
     lifecycle === 'WAITING' && (!queueStatus || queueStatus.queueSize <= 1);
   const onlineCount = globalStats?.online ?? null;
+  const showNotifyOffer = lifecycle === 'WAITING' && elapsedSec >= 60;
 
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-2xl flex-col items-center justify-center px-4 py-8">
+    <main className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-2xl flex-col items-center justify-center px-4 py-6">
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -121,20 +161,72 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
           </h2>
 
           {lifecycle === 'WAITING' && (
-            <div className="space-y-1 text-xs text-[#ABA397]">
+            <div className="space-y-2 text-xs text-[#ABA397]">
               {onlineCount !== null && (
                 <p className="text-sm text-[#F5F1EB]/90">{strings.waitingOnlineLine(onlineCount)}</p>
               )}
-              <p>
-                {queueLooksSolo ? strings.waitingEstimateSolo : strings.waitingEstimateFast}
-              </p>
+              {queueLooksSolo ? (
+                <div
+                  data-testid="solo-queue-notice"
+                  className="rounded-xl border border-[#F5B544]/25 bg-[#F5B544]/8 px-4 py-2.5 text-xs text-[#F5F1EB]/90 space-y-1"
+                >
+                  <p>
+                    {locale === 'en'
+                      ? 'You are the first one here right now — someone new should join soon.'
+                      : 'এই মুহূর্তে তুমিই প্রথম — একটু পরেই নতুন কেউ যোগ দেবে।'}
+                  </p>
+                  <p className="text-[#F5B544] font-medium">
+                    {addaStatus.isActive
+                      ? locale === 'en'
+                        ? 'Adda is live right now 🔥'
+                        : 'এখনই রাত ১০টার আড্ডা চলছে 🔥'
+                      : locale === 'en'
+                        ? `Peak Adda at 10 PM BD (in ${addaStatus.formattedCountdown})`
+                        : `রাত ১০টার আড্ডায় অনেকেই আসবে (${addaStatus.formattedCountdown} বাকি)`}
+                  </p>
+                </div>
+              ) : (
+                <p>{strings.waitingEstimateFast}</p>
+              )}
               {queueStatus && (
                 <p className="font-mono-tabular text-[11px] text-[#ABA397]">
-                  Position {queueStatus.position}/{queueStatus.queueSize} · {elapsedSec}s
-                  {queueStatus.relaxationStage >= 2 ? ' · All languages open' : ''}
+                  {locale === 'en'
+                    ? `Position ${queueStatus.position}/${queueStatus.queueSize} · Elapsed ${elapsedSec}s`
+                    : `সিরিয়াল ${queueStatus.position}/${queueStatus.queueSize} · অপেক্ষা ${elapsedSec}s`}
+                  {queueStatus.relaxationStage >= 2
+                    ? locale === 'en'
+                      ? ' · All languages open'
+                      : ' · সব ভাষা চালু'
+                    : ''}
                 </p>
               )}
             </div>
+          )}
+
+          {/* After 60s waiting, offer tab flash + chime notification */}
+          {showNotifyOffer && (
+            <button
+              type="button"
+              data-testid="notify-me-btn"
+              onClick={() => setNotifyEnabled((v) => !v)}
+              aria-label="ম্যাচ হলে ট্যাব ও শব্দে জানাও"
+              className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold min-h-[48px] cursor-pointer transition-colors ${
+                notifyEnabled
+                  ? 'border-[#F5B544] bg-[#F5B544] text-[#12100E]'
+                  : 'border-[#F5B544]/40 bg-[#F5B544]/12 text-[#F5B544] hover:bg-[#F5B544]/20'
+              }`}
+            >
+              <Bell className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {notifyEnabled
+                  ? locale === 'en'
+                    ? 'Notify enabled (sound + tab flash)'
+                    : 'চালু হয়েছে — ম্যাচ হলে শব্দ ও ট্যাব ফ্ল্যাশ হবে'
+                  : locale === 'en'
+                    ? 'Notify me when matched'
+                    : 'ম্যাচ হলে আমাকে জানিও'}
+              </span>
+            </button>
           )}
 
           {peerSummary && (
@@ -158,14 +250,16 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
           )}
         </div>
 
-        {/* Solo mini-game while waiting in queue so waiting isn't dead */}
+        {/* Rotating Solo mini-games / riddles / icebreaker previews */}
         {lifecycle === 'WAITING' && <SoloWaitingGame locale={locale} />}
 
         {/* Quick Matching Modes */}
         {lifecycle === 'WAITING' && (
           <div className="space-y-2 border-t border-[#F5F1EB]/8 pt-4">
             <p className="text-xs font-medium text-[#ABA397]">
-              Switch mode without leaving queue:
+              {locale === 'en'
+                ? 'Switch mode without leaving queue:'
+                : 'লাইন না ছেড়েই মোড বদলাও:'}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {MATCHING_MODES.map((m) => (
@@ -173,7 +267,7 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
                   key={m.value}
                   type="button"
                   onClick={() => onSwitchMode(m.value)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors min-h-[36px] cursor-pointer ${
+                  className={`rounded-xl border px-3 py-2 text-xs font-medium transition-colors min-h-[42px] cursor-pointer ${
                     currentMode === m.value
                       ? 'border-[#F5B544] bg-[#F5B544]/15 text-[#F5F1EB]'
                       : 'border-[#F5F1EB]/10 bg-[#24201C] text-[#ABA397] hover:text-[#F5F1EB]'
@@ -195,7 +289,8 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-4 py-2.5 text-xs font-medium text-[#F5F1EB] hover:bg-[#2F2A25] min-h-[42px] cursor-pointer"
+            aria-label="অপেক্ষা বাতিল করো"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-4 py-2.5 text-xs font-medium text-[#F5F1EB] hover:bg-[#2F2A25] min-h-[48px] cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
             {strings.waitingCancel}

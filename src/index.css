@@ -135,3 +135,36 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+.reduce-motion-ui .ambient-stars::before,
+.reduce-motion-ui .ambient-stars::after {
+  animation: none !important;
+}
+
+.reduce-motion-ui *,
+.reduce-motion-ui *::before,
+.reduce-motion-ui *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+[data-theme-intensity="calm"] {
+  --accent-connection: #d8a657;
+  --accent-connection-hover: #e5b76e;
+  --bg: #141210;
+}
+
+[data-theme-intensity="vivid"] {
+  --accent-connection: #ffbc3b;
+  --accent-connection-hover: #ffcb66;
+  --bg: #0f0d0b;
+}
+
+.night-adda-root {
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(245, 181, 68, 0.09) 0%, transparent 45%),
+    radial-gradient(circle at 10% 80%, rgba(245, 181, 68, 0.05) 0%, transparent 40%);
+}
+

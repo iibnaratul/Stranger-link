@@ -33,7 +33,20 @@ import {
   type NetworkHealthSnapshot,
 } from './networkHealth';
 import { MessageSpamGuard } from './conversationControls';
-import { FEATURED_STARTERS, SessionIcebreakerPicker } from './icebreakers';
+import { SessionIcebreakerPicker } from './icebreakers';
+import {
+  getDailyQuestion,
+  parseRefParam,
+  readPersonalStats,
+  recordPersonalChat,
+  recordPersonalVisit,
+  type PersonalLocalStats,
+} from './adda';
+import {
+  buildDeclinedSkyPayload,
+  buildOfflineSkyPayload,
+  findSkyCityById,
+} from './sameSky';
 import type {
   ClientSignalMessage,
   EphemeralMessage,
@@ -45,7 +58,9 @@ import type {
   MatchingMode,
   PeerPublicSummary,
   PrivacyIndicatorsState,
+  RefSource,
   SafetySettings,
+  SameSkyPayload,
   ServerSignalMessage,
   SessionLifecycleState,
   TransportKind,
@@ -64,7 +79,16 @@ export interface SessionSnapshot {
   roomId: string;
   role: 'initiator' | 'responder' | null;
   peerSummary: PeerPublicSummary | null;
+  peerAlias: string;
+  peerMood: string;
   peerAnonToken: string;
+  incomingHandoff: {
+    handoffId: string;
+    fromAlias: string;
+    fromMood: string;
+    expiresAt: number;
+  } | null;
+  handoffNotice: string | null;
   compatibilityScore: number;
   compatibilityReasons: string[];
   queueStatus: {
@@ -103,8 +127,13 @@ export interface SessionSnapshot {
   } | null;
   completedChatsCount: number;
   serverWakingUp: boolean;
+  serverRestartBanner: { messageBn: string; messageEn: string; graceSec: number } | null;
   spamCooldownSec: number;
   skipCooldownSec: number;
+  personalStats: PersonalLocalStats;
+  selfSky: SameSkyPayload | null;
+  peerSky: SameSkyPayload | null;
+  sameSkyLoading: boolean;
 }
 
 const COMPLETED_CHAT_KEY = 'strangerlink_completed_chat_v1';
@@ -143,6 +172,7 @@ type InnerWirePacket =
   | { kind: 'media_cancel'; transferId: string }
   | { kind: 'call_signal'; action: 'invite' | 'accept' | 'decline' | 'end'; mode: 'voice' | 'video' }
   | { kind: 'game_sync'; payload: GameSyncPayload }
+  | { kind: 'same_sky'; payload: SameSkyPayload }
   | { kind: 'key_rotate'; nextEpoch: number };
 
 const EXPIRATION_MS: Record<ExpirationPreset, number | null> = {
@@ -218,13 +248,23 @@ export class SessionManager {
   private wakingTimer: ReturnType<typeof setTimeout> | null = null;
   private spamCooldownTimer: ReturnType<typeof setInterval> | null = null;
   private hasEverConnected = false;
+  private initialRef: RefSource | null = null;
+  private refSentOnce = false;
+  private personalStats: PersonalLocalStats = { visits: 0, chats: 0 };
+  private dailyIdentity: { authorKey: string; alias: string; mood: string; allowDirectChat: boolean } | null = null;
 
   private state: SessionSnapshot;
 
   constructor(initialSafety: SafetySettings) {
     this.safetySettings = initialSafety;
+    if (typeof window !== 'undefined') {
+      this.initialRef = parseRefParam(window.location.search);
+      this.personalStats = recordPersonalVisit();
+    } else {
+      this.personalStats = readPersonalStats();
+    }
     this.tabPresence = new VolatileTabPresenceCoordinator((convergedToken) => {
-      this.sendSignal({ type: 'presence:register', presenceKey: convergedToken });
+      this.sendPresenceRegister(convergedToken);
     });
     this.state = this.createEmptySnapshot();
     this.bindBrowserNetworkListeners();
@@ -299,7 +339,11 @@ export class SessionManager {
       roomId: '',
       role: null,
       peerSummary: null,
+      peerAlias: '',
+      peerMood: '',
       peerAnonToken: '',
+      incomingHandoff: null,
+      handoffNotice: null,
       compatibilityScore: 0,
       compatibilityReasons: [],
       queueStatus: null,
@@ -335,9 +379,85 @@ export class SessionManager {
       rematch: null,
       completedChatsCount: this.state?.completedChatsCount ?? readHasCompletedChat(),
       serverWakingUp: this.state?.serverWakingUp ?? false,
+      serverRestartBanner: this.state?.serverRestartBanner ?? null,
       spamCooldownSec: 0,
       skipCooldownSec: 0,
+      personalStats: this.personalStats,
+      selfSky: null,
+      peerSky: null,
+      sameSkyLoading: false,
     };
+  }
+
+  private sendPresenceRegister(presenceKey: string): void {
+    const ref = !this.refSentOnce ? this.initialRef : undefined;
+    if (!this.refSentOnce) {
+      this.refSentOnce = true;
+    }
+    this.sendSignal({
+      type: 'presence:register',
+      presenceKey,
+      ...(ref ? { ref } : {}),
+      ...(this.dailyIdentity
+        ? {
+            authorKey: this.dailyIdentity.authorKey,
+            alias: this.dailyIdentity.alias,
+            mood: this.dailyIdentity.mood,
+            allowDirectChat: this.dailyIdentity.allowDirectChat,
+          }
+        : {}),
+    });
+  }
+
+  syncIdentity(identity: {
+    authorKey: string;
+    alias: string;
+    mood: string;
+    allowDirectChat: boolean;
+  }): void {
+    this.dailyIdentity = identity;
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.sendSignal({
+        type: 'identity:update',
+        authorKey: identity.authorKey,
+        alias: identity.alias,
+        mood: identity.mood,
+        allowDirectChat: identity.allowDirectChat,
+      });
+    }
+  }
+
+  requestChatHandoff(targetAuthorRef: string, preferences: UserPreferences): void {
+    this.lastPreferences = preferences;
+    this.sendSignal({
+      type: 'chat_handoff:request',
+      targetAuthorRef,
+      preferences,
+      clientToken: this.clientToken,
+    });
+    this.state = {
+      ...this.state,
+      handoffNotice: 'আড্ডার অনুরোধ পাঠানো হয়েছে — অপরজনের সম্মতির অপেক্ষায়…',
+    };
+    this.emit();
+  }
+
+  respondToChatHandoff(handoffId: string, accept: boolean, preferences?: UserPreferences): void {
+    this.sendSignal({
+      type: 'chat_handoff:respond',
+      handoffId,
+      accept,
+      ...(accept && preferences ? { preferences, clientToken: this.clientToken } : {}),
+    });
+    this.state = { ...this.state, incomingHandoff: null };
+    this.emit();
+  }
+
+  clearHandoffNotice(): void {
+    if (this.state.handoffNotice) {
+      this.state = { ...this.state, handoffNotice: null };
+      this.emit();
+    }
   }
 
   subscribe(fn: (snap: SessionSnapshot) => void): () => void {
@@ -461,7 +581,7 @@ export class SessionManager {
     if (this.disposed) return;
     try {
       await this.connectWebSocket();
-      this.sendSignal({ type: 'presence:register', presenceKey: this.tabPresence.getToken() });
+      this.sendPresenceRegister(this.tabPresence.getToken());
     } catch {
       if (this.disposed) return;
       this.state = {
@@ -567,7 +687,7 @@ export class SessionManager {
         this.state = { ...this.state, serverWakingUp: false, networkHealth: this.healthTracker.getSnapshot() };
         this.emit();
         this.startPingLoop();
-        this.sendSignal({ type: 'presence:register', presenceKey: this.tabPresence.getToken() });
+        this.sendPresenceRegister(this.tabPresence.getToken());
         resolve();
       };
 
@@ -745,7 +865,7 @@ export class SessionManager {
           presenceStatus: msg.stats ? 'live' : 'unavailable',
         };
         this.emit();
-        this.sendSignal({ type: 'presence:register', presenceKey: this.tabPresence.getToken() });
+        this.sendPresenceRegister(this.tabPresence.getToken());
         break;
       }
 
@@ -790,14 +910,8 @@ export class SessionManager {
         this.transportKind = 'none';
         this.activeResumeToken = msg.resumeToken || '';
         this.spamGuard.reset();
-        const isFirstEver = this.icebreakerPicker.getUsedCount() === 0;
-        const starters = isFirstEver
-          ? [...FEATURED_STARTERS]
-          : this.icebreakerPicker.pickThree();
-        if (isFirstEver) {
-          // Ensure featured trio won't repeat later in this session
-          this.icebreakerPicker.pickThree();
-        }
+        const daily = getDailyQuestion();
+        const starters = this.icebreakerPicker.pickThree(Math.random, daily.question);
         this.state = {
           ...this.createEmptySnapshot(),
           connectionId: this.state.connectionId,
@@ -805,7 +919,11 @@ export class SessionManager {
           roomId: msg.roomId,
           role: msg.role,
           peerSummary: msg.peerSummary,
+          peerAlias: msg.peerAlias || 'অজানা সঙ্গী',
+          peerMood: msg.peerMood || '',
           peerAnonToken: msg.peerAnonToken,
+          incomingHandoff: null,
+          handoffNotice: null,
           compatibilityScore: msg.compatibilityScore,
           compatibilityReasons: msg.compatibilityReasons,
           gameState: createInitialGameState(msg.role === 'initiator'),
@@ -937,11 +1055,53 @@ export class SessionManager {
         break;
       }
 
+      case 'chat_handoff:incoming': {
+        this.state = {
+          ...this.state,
+          incomingHandoff: {
+            handoffId: msg.handoffId,
+            fromAlias: msg.fromAlias,
+            fromMood: msg.fromMood,
+            expiresAt: msg.expiresAt,
+          },
+        };
+        this.emit();
+        break;
+      }
+
+      case 'chat_handoff:status': {
+        const notice =
+          msg.status === 'sent'
+            ? 'আড্ডার অনুরোধ পাঠানো হয়েছে — অপরজন রাজি হলেই চ্যাট শুরু হবে।'
+            : msg.status === 'declined'
+              ? 'অপরজন এই মুহূর্তে আড্ডায় রাজি হননি।'
+              : msg.status === 'offline'
+                ? 'ব্যবহারকারী এখন অনলাইনে নেই বা সরাসরি আড্ডা বন্ধ রেখেছেন।'
+                : 'আড্ডার অনুরোধের সময় শেষ হয়েছে।';
+        this.state = { ...this.state, handoffNotice: notice };
+        this.emit();
+        break;
+      }
+
+      case 'session:server_restarting': {
+        this.state = {
+          ...this.state,
+          serverRestartBanner: {
+            messageBn: msg.messageBn,
+            messageEn: msg.messageEn,
+            graceSec: msg.graceSec,
+          },
+        };
+        this.emit();
+        break;
+      }
+
       case 'session:ended': {
         if (msg.roomId && this.state.roomId && msg.roomId !== this.state.roomId) return;
         const hadMessages = this.state.messages.length > 0;
         if (hadMessages || msg.reason === 'peer_left') {
           saveHasCompletedChat();
+          this.personalStats = recordPersonalChat();
         }
         const nextCompleted =
           Math.max(this.state.completedChatsCount, readHasCompletedChat()) + 1;
@@ -1262,6 +1422,15 @@ export class SessionManager {
         this.state = {
           ...this.state,
           gameState: applyGameSyncEvent(this.state.gameState, packet.payload, false),
+        };
+        this.emit();
+        break;
+      }
+
+      case 'same_sky': {
+        this.state = {
+          ...this.state,
+          peerSky: packet.payload,
         };
         this.emit();
         break;
@@ -1693,6 +1862,36 @@ export class SessionManager {
     this.emit();
   }
 
+  async shareSameSky(cityId: string | null): Promise<void> {
+    if (!this.state.roomId || !this.cryptoCtx || this.cryptoCtx.destroyed) return;
+    if (!cityId) {
+      const declined = buildDeclinedSkyPayload();
+      this.state = { ...this.state, selfSky: declined, sameSkyLoading: false };
+      this.emit();
+      await this.sendEncryptedPacket('game', { kind: 'same_sky', payload: declined });
+      return;
+    }
+
+    const city = findSkyCityById(cityId);
+    if (!city) return;
+
+    this.state = { ...this.state, sameSkyLoading: true };
+    this.emit();
+
+    let payload: SameSkyPayload;
+    try {
+      const res = await fetch(`/api/weather?city=${encodeURIComponent(city.id)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      payload = (await res.json()) as SameSkyPayload;
+    } catch {
+      payload = buildOfflineSkyPayload(city);
+    }
+
+    this.state = { ...this.state, selfSky: payload, sameSkyLoading: false };
+    this.emit();
+    await this.sendEncryptedPacket('game', { kind: 'same_sky', payload });
+  }
+
   confirmSafetyNumber(): void {
     this.state = { ...this.state, sasConfirmed: true };
     this.refreshPrivacy();
@@ -1736,6 +1935,7 @@ export class SessionManager {
 
   leaveSession(): void {
     saveHasCompletedChat();
+    this.personalStats = recordPersonalChat();
     const nextCompleted = Math.max(this.state.completedChatsCount, readHasCompletedChat()) + 1;
     if (this.state.roomId) {
       this.sendSignal({ type: 'session:leave', roomId: this.state.roomId, reason: 'leave' });

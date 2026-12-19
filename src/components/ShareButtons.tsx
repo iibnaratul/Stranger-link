@@ -7,20 +7,25 @@ interface ShareButtonsProps {
   locale: UiLocale;
   onlineCount: number | null;
   compact?: boolean;
+  customText?: string;
+  refTag?: 'group' | 'fb' | 'wa';
 }
 
 export const ShareButtons: React.FC<ShareButtonsProps> = ({
   locale,
   onlineCount,
   compact = false,
+  customText,
+  refTag,
 }) => {
   const [copied, setCopied] = useState(false);
   const strings = UI_STRINGS[locale];
-  const appUrl =
+  const baseUrl =
     typeof window !== 'undefined' && window.location?.origin
       ? window.location.origin
       : 'https://stranger-link.onrender.com';
-  const shareText = formatShareText(locale, onlineCount);
+  const appUrl = refTag ? `${baseUrl}/?ref=${refTag}` : baseUrl;
+  const shareText = customText ?? formatShareText(locale, onlineCount);
   const urls = buildShareUrls(shareText, appUrl);
 
   const handleCopy = async () => {
@@ -44,38 +49,38 @@ export const ShareButtons: React.FC<ShareButtonsProps> = ({
           {strings.shareHeading}
         </span>
       )}
-      <div className="flex items-center justify-center gap-2">
-      <a
-        href={urls.whatsapp}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Share on WhatsApp"
-        className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5F1EB]/12 bg-[#1B1815] px-3 py-2 text-xs font-medium text-[#F5F1EB] hover:bg-[#24201C] transition-colors min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
-      >
-        <span>{strings.shareWhatsapp}</span>
-      </a>
-      <a
-        href={urls.facebook}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Share on Facebook"
-        className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5F1EB]/12 bg-[#1B1815] px-3 py-2 text-xs font-medium text-[#F5F1EB] hover:bg-[#24201C] transition-colors min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
-      >
-        <span>{strings.shareFacebook}</span>
-      </a>
-      <button
-        type="button"
-        onClick={() => void handleCopy()}
-        aria-label="Copy share link"
-        className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5F1EB]/12 bg-[#1B1815] px-3 py-2 text-xs font-medium text-[#ABA397] hover:text-[#F5F1EB] hover:bg-[#24201C] transition-colors min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
-      >
-        {copied ? (
-          <Check className="h-3.5 w-3.5 text-[#F5B544]" aria-hidden="true" />
-        ) : (
-          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-        )}
-        <span>{copied ? strings.shareCopied : strings.shareCopy}</span>
-      </button>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <a
+          href={urls.whatsapp}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="হোয়াটসঅ্যাপে শেয়ার করো"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5F1EB]/12 bg-[#1B1815] px-3.5 py-2.5 text-xs font-medium text-[#F5F1EB] hover:bg-[#24201C] transition-colors min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+        >
+          <span>{strings.shareWhatsapp}</span>
+        </a>
+        <a
+          href={urls.facebook}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="ফেসবুকে শেয়ার করো"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5F1EB]/12 bg-[#1B1815] px-3.5 py-2.5 text-xs font-medium text-[#F5F1EB] hover:bg-[#24201C] transition-colors min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+        >
+          <span>{strings.shareFacebook}</span>
+        </a>
+        <button
+          type="button"
+          onClick={() => void handleCopy()}
+          aria-label="শেয়ার লিংক কপি করো"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5F1EB]/12 bg-[#1B1815] px-3.5 py-2.5 text-xs font-medium text-[#ABA397] hover:text-[#F5F1EB] hover:bg-[#24201C] transition-colors min-h-[48px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+        >
+          {copied ? (
+            <Check className="h-3.5 w-3.5 text-[#F5B544]" aria-hidden="true" />
+          ) : (
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          <span>{copied ? strings.shareCopied : strings.shareCopy}</span>
+        </button>
       </div>
     </div>
   );

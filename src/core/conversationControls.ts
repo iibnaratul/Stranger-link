@@ -9,6 +9,7 @@
  */
 
 import type { UiLocale } from './i18n';
+import { formatAddaShareNote, getDhakaAddaStatus } from './adda';
 
 export interface PersonalInfoWarning {
   detected: boolean;
@@ -40,7 +41,7 @@ const SOCIAL_LINK_RE =
   /(?:https?:\/\/)?(?:www\.|m\.|mbasic\.)?(?:facebook\.com|fb\.com|fb\.me|instagram\.com|instagr\.am)\/\S+/i;
 const URL_RE = /(?:https?:\/\/|www\.)\S+/i;
 const ADDRESS_RE =
-  /(?:\b(?:house|flat|apt|apartment|road|rd|sector|block|lane|thana|upazila|district|zip\s*code|postal\s*code)\b[\s:#.,-]*[\w\d/-]+|(?:বাসা|ফ্ল্যাট|রোড|সেক্টর|ব্লক|থানা|জেলা|গ্রাম|ডাকঘর)\s*[:#\-]?\s*[\u0980-\u09FF\w\d]+)/i;
+  /(?:\b(?:house|flat|apt|apartment|road|rd|sector|block|lane|thana|upazila|district|zip\s*code|postal\s*code)\b[\s:#.,-]*[\w\d/-]+|(?:বাসা|ফ্ল্যাট|রোড|সেক্টর|থানা|জেলা|গ্রাম|ডাকঘর)\s*[:#\-]?\s*[\u0980-\u09FF\w\d]+|ব্লক\s*(?:[:#\-]\s*[\u0980-\u09FF\w\d]+|[A-Za-z0-9০-৯]{1,3}(?:\s|$)))/i;
 
 export function detectPersonalInfoBeforeSend(text: string): PersonalInfoWarning {
   const sample = (text || '').trim();
@@ -144,16 +145,35 @@ export class MessageSpamGuard {
   }
 }
 
-export function formatShareText(locale: UiLocale, onlineCount: number | null): string {
+export function formatShareText(
+  locale: UiLocale,
+  onlineCount: number | null,
+  now: Date | number = Date.now(),
+): string {
   const hasCount = typeof onlineCount === 'number' && onlineCount > 0;
+  const addaNote = formatAddaShareNote(locale, getDhakaAddaStatus(now));
   if (locale === 'en') {
     return hasCount
-      ? `Late night and want to talk to someone real? ${onlineCount} people online right now on STRANGER//LINK — no accounts, end-to-end encrypted, chats vanish when you leave.`
-      : `Late night and want to talk to someone real? Try STRANGER//LINK — no accounts, end-to-end encrypted, chats vanish when you leave.`;
+      ? `Late night and want to talk to someone real? ${onlineCount} people online right now on STRANGER//LINK — ${addaNote} No accounts, encrypted, vanishes when you leave.`
+      : `Late night and want to talk to someone real? ${addaNote} Try STRANGER//LINK — no accounts, encrypted, vanishes when you leave.`;
   }
   return hasCount
-    ? `রাত জেগে আড্ডা দেওয়ার কেউ আছে? এখনই ${onlineCount.toLocaleString()} জন অনলাইনে আছে STRANGER//LINK-এ! কোনো অ্যাকাউন্ট না, কোনো নাম না — শুধু কথা।`
-    : `রাত জেগে আড্ডা দেওয়ার কেউ আছে? কোনো অ্যাকাউন্ট না, কোনো নাম না — শুধু কথা। এখনই ট্রাই করো STRANGER//LINK!`;
+    ? `রাত জেগে আড্ডা দেওয়ার কেউ আছে? এখনই ${onlineCount.toLocaleString()} জন অনলাইনে আছে STRANGER//LINK-এ! ${addaNote} কোনো অ্যাকাউন্ট না, কোনো নাম না — শুধু কথা।`
+    : `রাত জেগে আড্ডা দেওয়ার কেউ আছে? ${addaNote} কোনো অ্যাকাউন্ট না, কোনো নাম না — শুধু কথা। এখনই ট্রাই করো STRANGER//LINK!`;
+}
+
+/**
+ * Post-chat share copy — strictly shares only the invitation, never any chat content.
+ */
+export function formatPostChatInviteText(
+  locale: UiLocale,
+  now: Date | number = Date.now(),
+): string {
+  const addaNote = formatAddaShareNote(locale, getDhakaAddaStatus(now));
+  if (locale === 'en') {
+    return `Just had an anonymous heart-to-heart on STRANGER//LINK. ${addaNote} Come join — zero accounts, encrypted, ephemeral.`;
+  }
+  return `STRANGER//LINK-এ দারুণ একটা বেনামী আড্ডা দিলাম। ${addaNote} কোনো অ্যাকাউন্ট বা নাম ছাড়াই চলে এসো!`;
 }
 
 export function buildShareUrls(text: string, appUrl: string): {

@@ -4,8 +4,10 @@ import {
   Ban,
   Bell,
   BellOff,
+  BookOpen,
   Camera,
   Clock,
+  CloudSun,
   CornerUpLeft,
   Eye,
   Film,
@@ -28,6 +30,8 @@ import {
   X,
 } from 'lucide-react';
 import { UI_STRINGS, type UiLocale } from '../core/i18n';
+import { dismissFirstMatchSafety, isFirstMatchSafetyDismissed } from '../core/adda';
+import { SAME_SKY_CITIES, formatSameSkyLine } from '../core/sameSky';
 import type { SessionSnapshot } from '../core/session';
 import type { EphemeralMessage, ExpirationPreset, GameId, SafetySettings } from '../core/types';
 import type { ValidatedMediaKind } from '../core/media';
@@ -39,6 +43,7 @@ import {
 } from '../core/conversationControls';
 import { CallOverlay } from './CallOverlay';
 import { NetworkHealthIndicator } from './NetworkHealthIndicator';
+import { StoryBuilderModal } from './StoryBuilderModal';
 
 const GamesPanel = lazy(() =>
   import('./GamesPanel').then((m) => ({ default: m.GamesPanel })),
@@ -74,6 +79,7 @@ interface ChatWorkspaceProps {
   onSwitchCamera: () => void;
   onSelectGame: (id: GameId | null) => void;
   onGameAction: (gameId: GameId, action: string, data: Record<string, unknown>) => void;
+  onShareSameSky: (cityId: string | null) => void;
   onNextStranger: () => void;
   onBlockAndLeave: () => void;
   onLeaveSession: () => void;
@@ -105,6 +111,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   onSwitchCamera,
   onSelectGame,
   onGameAction,
+  onShareSameSky,
   onNextStranger,
   onBlockAndLeave,
   onLeaveSession,
@@ -117,6 +124,9 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   const [expiration, setExpiration] = useState<ExpirationPreset>(safetySettings.defaultExpiration);
   const [replyTo, setReplyTo] = useState<EphemeralMessage | undefined>(undefined);
   const [showGames, setShowGames] = useState(false);
+  const [showStoryBuilder, setShowStoryBuilder] = useState(false);
+  const [showSameSkyPicker, setShowSameSkyPicker] = useState(false);
+  const [safetyTipDismissed, setSafetyTipDismissed] = useState(() => isFirstMatchSafetyDismissed());
   const [composerTab, setComposerTab] = useState<'photo' | 'video' | 'voice' | null>(null);
   const [viewerMsgId, setViewerMsgId] = useState<string | null>(null);
   const [callError, setCallError] = useState<string | null>(null);
@@ -222,7 +232,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   const showIcebreakers = snapshot.icebreakers.length > 0;
 
   return (
-    <main className="mx-auto flex h-[calc(100vh-3.5rem)] max-w-6xl flex-col px-2.5 sm:px-6 py-2.5 sm:py-3 gap-2.5">
+    <main className="mx-auto flex min-h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-3.5rem)] max-w-6xl flex-col px-2.5 sm:px-6 py-2.5 sm:py-3 gap-2">
       {/* Privacy Indicators & Session Controls Header */}
       <section
         aria-label="Active Session Status and Safety Controls"
@@ -258,13 +268,20 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             )}
           </div>
 
-          {snapshot.peerSummary && (
-            <p className="text-[11px] text-[#ABA397] truncate">
-              {snapshot.peerSummary.ageBracket} · {snapshot.peerSummary.mood} ·{' '}
-              {snapshot.peerSummary.language}
-              {snapshot.peerSummary.interests.length > 0
-                ? ` · ${snapshot.peerSummary.interests.join(', ')}`
-                : ''}
+          {(snapshot.peerAlias || snapshot.peerSummary) && (
+            <p className="text-[11px] text-[#ABA397] truncate" data-testid="chat-peer-alias">
+              {snapshot.peerAlias ? (
+                <span className="font-semibold text-[#F5B544] mr-1.5">
+                  {snapshot.peerAlias}
+                </span>
+              ) : null}
+              {snapshot.peerMood ? <span className="italic mr-1.5">“{snapshot.peerMood}”</span> : null}
+              {snapshot.peerSummary ? (
+                <span>
+                  {snapshot.peerSummary.ageBracket} · {snapshot.peerSummary.mood} ·{' '}
+                  {snapshot.peerSummary.language}
+                </span>
+              ) : null}
             </p>
           )}
         </div>
@@ -312,7 +329,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             type="button"
             onClick={() => setShowGames((s) => !s)}
             aria-expanded={showGames}
-            aria-label="Toggle Games and Conversation Tools"
+            aria-label="গেম ও টুলস খোলো"
             className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544] ${
               showGames
                 ? 'border-[#F5B544] bg-[#F5B544] text-[#12100E]'
@@ -321,6 +338,17 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           >
             <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden md:inline">Games</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="open-story-builder-btn"
+            onClick={() => setShowStoryBuilder(true)}
+            aria-label="গল্প বানানো শুরু করো"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5B544]/35 bg-[#24201C] px-2.5 py-2 text-xs font-medium text-[#F5B544] hover:bg-[#F5B544]/15 min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+          >
+            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">গল্প</span>
           </button>
 
           <button
@@ -447,8 +475,137 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         </div>
       )}
 
-      {/* Reconnecting / Status / Call Error Banners */}
-      {(snapshot.lifecycle === 'RECONNECTING' || snapshot.statusBanner || callError) && (
+      {/* First-match safety card (dismissible, remembered in localStorage, Bangla first) */}
+      {!safetyTipDismissed && (
+        <div
+          role="region"
+          aria-label="নিরাপত্তা পরামর্শ"
+          data-testid="first-match-safety-card"
+          className="rounded-xl border border-[#F5B544]/30 bg-[#1B1815] px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs text-[#F5F1EB] shrink-0"
+        >
+          <span className="leading-snug">
+            <strong className="text-[#F5B544]">সাবধান থেকো:</strong> নিজের নাম, ফোন, বিকাশ নম্বর বা সোশ্যাল লিংক অপরিচিত কাউকে দিও না। খারাপ লাগলে ২ ট্যাপে রিপোর্ট করো।
+          </span>
+          <button
+            type="button"
+            data-testid="dismiss-safety-card-btn"
+            onClick={() => {
+              dismissFirstMatchSafety();
+              setSafetyTipDismissed(true);
+            }}
+            aria-label="নিরাপত্তা বার্তা বন্ধ করো"
+            className="shrink-0 rounded-lg border border-[#F5F1EB]/12 bg-[#24201C] px-3 py-1.5 text-[11px] font-medium text-[#F5F1EB] hover:bg-[#2F2A25] min-h-[38px] cursor-pointer"
+          >
+            বুঝেছি
+          </button>
+        </div>
+      )}
+
+      {/* "একই আকাশ" (Same Sky) — city-level, opt-in side-by-side sky comparison */}
+      <div
+        data-testid="same-sky-bar"
+        className="rounded-xl border border-[#F5F1EB]/10 bg-[#1B1815] px-3.5 py-2 text-xs shrink-0"
+      >
+        {snapshot.selfSky || snapshot.peerSky ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span
+              data-testid="same-sky-result"
+              className="inline-flex items-center gap-1.5 text-[#F5F1EB] font-medium"
+            >
+              <CloudSun className="h-3.5 w-3.5 text-[#F5B544] shrink-0" aria-hidden="true" />
+              <span>{formatSameSkyLine(snapshot.selfSky, snapshot.peerSky, locale)}</span>
+            </span>
+            {!snapshot.selfSky && (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="same-sky-open-picker"
+                  onClick={() => setShowSameSkyPicker((v) => !v)}
+                  className="rounded-lg border border-[#F5B544]/35 bg-[#24201C] px-2.5 py-1 text-[11px] font-medium text-[#F5B544] hover:bg-[#F5B544]/15 min-h-[34px] cursor-pointer"
+                >
+                  {snapshot.sameSkyLoading
+                    ? 'লোড হচ্ছে…'
+                    : locale === 'en'
+                      ? 'Add my city'
+                      : 'আমার শহর দাও'}
+                </button>
+                <button
+                  type="button"
+                  data-testid="same-sky-decline-btn"
+                  onClick={() => {
+                    setShowSameSkyPicker(false);
+                    onShareSameSky(null);
+                  }}
+                  className="rounded-lg border border-[#F5F1EB]/10 px-2.5 py-1 text-[11px] text-[#ABA397] hover:text-[#F5F1EB] min-h-[34px] cursor-pointer"
+                >
+                  {locale === 'en' ? 'Skip' : 'বাদ দাও'}
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[#ABA397]">
+              <CloudSun className="h-3.5 w-3.5 text-[#F5B544] shrink-0" aria-hidden="true" />
+              <span>
+                {locale === 'en'
+                  ? 'Same Sky — share your city sky (optional, no GPS)'
+                  : 'একই আকাশ — তোমার শহরের আকাশ জানাও (ঐচ্ছিক, GPS নেই)'}
+              </span>
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="same-sky-open-picker"
+                onClick={() => setShowSameSkyPicker((v) => !v)}
+                className="rounded-lg border border-[#F5B544]/35 bg-[#24201C] px-2.5 py-1 text-[11px] font-medium text-[#F5B544] hover:bg-[#F5B544]/15 min-h-[34px] cursor-pointer"
+              >
+                {snapshot.sameSkyLoading
+                  ? 'লোড হচ্ছে…'
+                  : locale === 'en'
+                    ? 'Share city'
+                    : 'শহর বাছো'}
+              </button>
+              <button
+                type="button"
+                data-testid="same-sky-decline-btn"
+                onClick={() => {
+                  setShowSameSkyPicker(false);
+                  onShareSameSky(null);
+                }}
+                className="rounded-lg border border-[#F5F1EB]/10 px-2.5 py-1 text-[11px] text-[#ABA397] hover:text-[#F5F1EB] min-h-[34px] cursor-pointer"
+              >
+                {locale === 'en' ? 'Skip' : 'বাদ দাও'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {showSameSkyPicker && (
+          <div className="mt-2 pt-2 border-t border-[#F5F1EB]/8 flex flex-wrap gap-1.5">
+            {SAME_SKY_CITIES.map((city) => (
+              <button
+                key={city.id}
+                type="button"
+                data-testid={`sky-city-${city.id}`}
+                onClick={() => {
+                  setShowSameSkyPicker(false);
+                  onShareSameSky(city.id);
+                }}
+                className="rounded-lg border border-[#F5F1EB]/12 bg-[#24201C] px-2.5 py-1.5 text-[11px] text-[#F5F1EB] hover:border-[#F5B544] hover:text-[#F5B544] min-h-[36px] cursor-pointer"
+              >
+                {locale === 'en' ? city.cityEn : city.cityBn}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Reconnecting / Restarting / Status / Call Error Banners */}
+      {(snapshot.lifecycle === 'RECONNECTING' ||
+        snapshot.serverRestartBanner ||
+        snapshot.statusBanner ||
+        callError) && (
         <div
           role="status"
           data-testid="reconnect-banner"
@@ -456,7 +613,13 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         >
           <span className="flex items-center gap-2">
             <RefreshCw className="h-3.5 w-3.5 text-[#F5B544] animate-spin" aria-hidden="true" />
-            {callError || snapshot.statusBanner || 'Reconnecting peer session…'}
+            {callError ||
+              (snapshot.serverRestartBanner
+                ? locale === 'en'
+                  ? snapshot.serverRestartBanner.messageEn
+                  : snapshot.serverRestartBanner.messageBn
+                : snapshot.statusBanner) ||
+              'Reconnecting peer session…'}
           </span>
           <button
             type="button"
@@ -506,20 +669,18 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       {/* Ephemeral Message Stream */}
       <section
         aria-label="Encrypted Messages"
-        className={`flex-1 overflow-y-auto rounded-2xl border border-[#F5F1EB]/10 bg-[#171412] ${
-          compactLayout ? 'p-2.5 space-y-1.5' : 'p-4 space-y-3'
+        className={`flex-1 min-h-[84px] overflow-y-auto rounded-2xl border border-[#F5F1EB]/10 bg-[#171412] ${
+          compactLayout ? 'p-2.5 space-y-1.5' : 'p-3.5 space-y-3'
         }`}
       >
         {snapshot.messages.length === 0 && (
-          <div className="flex h-full flex-col items-center justify-center text-center px-4 py-10 space-y-4">
-            <div className="space-y-1.5">
-              <p className="font-display text-base font-semibold text-[#F5F1EB]">
-                Connected — say hello!
-              </p>
-              <p className="text-xs text-[#ABA397] max-w-md leading-relaxed">
-                Everything is end-to-end encrypted and vanishes when either person leaves.
-              </p>
-            </div>
+          <div className="flex min-h-full flex-col items-center justify-center text-center px-3 py-3 space-y-1">
+            <p className="font-display text-sm sm:text-base font-semibold text-[#F5F1EB]">
+              Connected — say hello!
+            </p>
+            <p className="text-[11px] sm:text-xs text-[#ABA397] max-w-md leading-relaxed">
+              Everything is end-to-end encrypted and vanishes when either person leaves.
+            </p>
           </div>
         )}
 
@@ -713,12 +874,12 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           <span>
             Encrypted media transfer: {Math.round(snapshot.activeTransferProgress * 100)}%
           </span>
-          <div className="h-1.5 flex-1 max-w-xs rounded-full bg-[#F5F1EB]/10 overflow-hidden">
-            <div
-              className="h-full bg-[#F5B544] transition-all"
-              style={{ width: `${Math.round(snapshot.activeTransferProgress * 100)}%` }}
-            />
-          </div>
+          <progress
+            className="h-1.5 flex-1 max-w-xs accent-[#F5B544]"
+            value={Math.round(snapshot.activeTransferProgress * 100)}
+            max={100}
+            aria-label="Encrypted media transfer progress"
+          />
         </div>
       )}
 
@@ -857,6 +1018,18 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             onSendMedia={onSendMedia}
           />
         </Suspense>
+      )}
+
+      {/* Dedicated Story Builder Modal */}
+      {showStoryBuilder && (
+        <StoryBuilderModal
+          locale={locale}
+          lines={snapshot.gameState.story.lines}
+          nextTurn={snapshot.gameState.story.nextTurn}
+          onAddLine={(text) => onGameAction('collaborative_story', 'add_line', { text })}
+          onResetStory={(seed) => onGameAction('collaborative_story', 'reset', { seed })}
+          onClose={() => setShowStoryBuilder(false)}
+        />
       )}
 
       {/* Confirmation Guard for Next Stranger / End Conversation */}

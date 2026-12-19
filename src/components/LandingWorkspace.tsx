@@ -1,8 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 import {
   ArrowRight,
+  Bell,
+  BellRing,
   ChevronDown,
+  Flame,
   Lock,
+  MessageCircle,
   Plus,
   RefreshCw,
   Shield,
@@ -22,6 +27,14 @@ import {
   SUGGESTED_INTERESTS,
 } from '../core/preferences';
 import { UI_STRINGS, type UiLocale } from '../core/i18n';
+import {
+  getDailyQuestion,
+  getDhakaAddaStatus,
+  getSavedAddaReminderDate,
+  saveAddaReminderDate,
+  type PersonalLocalStats,
+} from '../core/adda';
+import { formatPostChatInviteText } from '../core/conversationControls';
 import type { GlobalPresenceStats, UserPreferences } from '../core/types';
 import type { NetworkHealthSnapshot } from '../core/networkHealth';
 import { LiveOnlineCounter, type PresenceStatus } from './LiveOnlineCounter';
@@ -50,7 +63,9 @@ interface LandingWorkspaceProps {
   rematch: RematchState | null;
   completedChatsCount: number;
   serverWakingUp: boolean;
+  serverRestartBanner: { messageBn: string; messageEn: string; graceSec: number } | null;
   skipCooldownSec: number;
+  personalStats: PersonalLocalStats;
   globalStats: GlobalPresenceStats | null;
   presenceStatus: PresenceStatus;
   networkHealth: NetworkHealthSnapshot;
@@ -70,7 +85,9 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
   rematch,
   completedChatsCount,
   serverWakingUp,
+  serverRestartBanner,
   skipCooldownSec,
+  personalStats,
   globalStats,
   presenceStatus,
   networkHealth,
@@ -79,7 +96,84 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [customInterest, setCustomInterest] = useState('');
   const [rematchRemainingSec, setRematchRemainingSec] = useState(0);
+  const [addaStatus, setAddaStatus] = useState(() => getDhakaAddaStatus());
+  const [reminderSavedDate, setReminderSavedDate] = useState<string | null>(() =>
+    getSavedAddaReminderDate(),
+  );
+  const [reminderNote, setReminderNote] = useState<string | null>(null);
   const strings = UI_STRINGS[locale];
+  const dailyQuestion = getDailyQuestion();
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      const next = getDhakaAddaStatus();
+      setAddaStatus(next);
+      if (
+        next.isActive &&
+        reminderSavedDate === next.dhakaDateKey &&
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        window.Notification.permission === 'granted'
+      ) {
+        try {
+          new window.Notification('আড্ডা চলছে 🔥 — STRANGER//LINK', {
+            body: 'রাত ১০টার আড্ডা শুরু হয়েছে! এখনই কথা বলো।',
+          });
+          setReminderSavedDate('notified_' + next.dhakaDateKey);
+          saveAddaReminderDate('notified_' + next.dhakaDateKey);
+        } catch {
+          // ignore notification restrictions
+        }
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [reminderSavedDate]);
+
+  const handleEnableAddaReminder = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setReminderNote(
+        locale === 'en'
+          ? 'Browser notifications are not supported on this device.'
+          : 'এই ব্রাউজারে নোটিফিকেশন সাপোর্ট নেই।',
+      );
+      return;
+    }
+    try {
+      let perm = window.Notification.permission;
+      if (perm === 'default') {
+        perm = await window.Notification.requestPermission();
+      }
+      if (perm === 'granted') {
+        saveAddaReminderDate(addaStatus.dhakaDateKey);
+        setReminderSavedDate(addaStatus.dhakaDateKey);
+        setReminderNote(
+          locale === 'en'
+            ? 'Reminder enabled for 10 PM BD while this tab stays open.'
+            : 'রিমাইন্ডার চালু হয়েছে — ট্যাব খোলা থাকলে রাত ১০টায় জানানো হবে।',
+        );
+      } else {
+        setReminderNote(
+          locale === 'en'
+            ? 'Notification permission denied in browser settings.'
+            : 'ব্রাউজার সেটিংস থেকে নোটিফিকেশন অনুমতি দেওয়া হয়নি।',
+        );
+      }
+    } catch {
+      setReminderNote(
+        locale === 'en'
+          ? 'Could not enable notification reminder.'
+          : 'রিমাইন্ডার চালু করা যায়নি।',
+      );
+    }
+  };
+
+  const reminderActiveToday =
+    reminderSavedDate === addaStatus.dhakaDateKey ||
+    reminderSavedDate === 'notified_' + addaStatus.dhakaDateKey;
+  const qrUrl =
+    typeof window !== 'undefined' && window.location?.origin
+      ? `${window.location.origin}/?ref=group`
+      : 'https://stranger-link.onrender.com/?ref=group';
 
   useEffect(() => {
     if (!rematch) {
@@ -143,9 +237,39 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
 
       <main
         id="top"
-        className="relative z-10 mx-auto max-w-2xl px-4 sm:px-6 pb-6 pt-6 sm:pt-10 flex flex-col min-h-[calc(100vh-3.5rem)]"
+        className="relative z-10 mx-auto max-w-2xl px-4 sm:px-6 pb-24 md:pb-6 pt-6 sm:pt-10 flex flex-col min-h-[calc(100vh-3.5rem)]"
       >
-        {/* Post-chat ended banner + 60s Rematch + Post-chat PWA install prompt */}
+        {/* Cold-start wake-up skeleton banner (Render free 15m idle wake) */}
+        {serverWakingUp && (
+          <div
+            role="status"
+            data-testid="cold-start-skeleton"
+            className="mb-5 rounded-2xl border border-[#F5B544]/35 bg-[#1B1815] p-4 flex items-center gap-3"
+          >
+            <span className="h-3 w-3 rounded-full bg-[#F5B544] animate-pulse shrink-0" aria-hidden="true" />
+            <div className="space-y-0.5 text-left">
+              <p className="text-sm font-semibold text-[#F5F1EB]">সার্ভার জাগছে…</p>
+              <p className="text-xs text-[#ABA397]">
+                {locale === 'en'
+                  ? 'Auto-retrying in the background — usually ready in 10–25 seconds.'
+                  : 'স্বয়ংক্রিয়ভাবে আবার যুক্ত হচ্ছে — সাধারণত ১০–২৫ সেকেন্ড লাগে।'}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Graceful server restarting notice */}
+        {serverRestartBanner && (
+          <div
+            role="status"
+            data-testid="server-restarting-banner"
+            className="mb-5 rounded-2xl border border-[#F5B544]/40 bg-[#F5B544]/10 px-4 py-3 text-xs text-[#F5F1EB]"
+          >
+            {locale === 'en' ? serverRestartBanner.messageEn : serverRestartBanner.messageBn}
+          </div>
+        )}
+
+        {/* Post-chat ended banner + 60s Rematch + Invitation-only share + Post-chat PWA install */}
         {endedReason && (
           <div
             role="status"
@@ -171,7 +295,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                   data-testid="rematch-btn"
                   disabled={rematch.status === 'waiting'}
                   onClick={onRequestRematch}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#F5B544] px-4 py-2 text-xs font-semibold text-[#12100E] hover:bg-[#F8C464] disabled:opacity-60 min-h-[40px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#F5B544] px-4 py-2 text-xs font-semibold text-[#12100E] hover:bg-[#F8C464] disabled:opacity-60 min-h-[48px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   {rematch.status === 'waiting'
@@ -180,6 +304,21 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                 </button>
               </div>
             )}
+
+            {/* Post-chat share card: strictly invitation only — never chat content */}
+            <div className="border-t border-[#F5F1EB]/8 pt-3 space-y-2 text-center">
+              <p className="text-[11px] text-[#ABA397]">
+                {locale === 'en'
+                  ? 'Invite friends (only the link & Adda time are shared — never chat content):'
+                  : 'বন্ধুদের আমন্ত্রণ জানাও (শুধু লিংক আর আড্ডার সময় শেয়ার হবে, কোনো চ্যাট না):'}
+              </p>
+              <ShareButtons
+                locale={locale}
+                onlineCount={globalStats?.online ?? null}
+                compact
+                customText={formatPostChatInviteText(locale)}
+              />
+            </div>
 
             {/* PWA install prompt appears ONLY after first completed chat — NEVER on initial landing */}
             {showPostChatPwaPrompt && (
@@ -270,6 +409,93 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
               <span>{strings.trustVanishes}</span>
             </li>
           </ul>
+
+          {/* Daily "আড্ডার সময়" (22:00 Asia/Dhaka) + "আজকের প্রশ্ন" (Daily Question) */}
+          <div className="w-full max-w-xl grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-left">
+            <div
+              data-testid="adda-time-card"
+              className={`rounded-2xl border p-4 space-y-2.5 ${
+                addaStatus.isActive
+                  ? 'border-[#F5B544]/60 bg-[#F5B544]/12'
+                  : 'border-[#F5F1EB]/10 bg-[#1B1815]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F5B544]">
+                  <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>আড্ডার সময়</span>
+                </span>
+                <span className="text-[11px] font-mono-tabular text-[#ABA397]">22:00 BD</span>
+              </div>
+
+              <div className="space-y-0.5">
+                <p className="text-sm font-semibold text-[#F5F1EB]">
+                  {addaStatus.isActive ? 'আড্ডা চলছে 🔥' : 'রাত ১০টায় সবাই একসাথে'}
+                </p>
+                <p
+                  data-testid="adda-countdown"
+                  className="font-mono-tabular text-lg font-semibold text-[#F5B544]"
+                >
+                  {addaStatus.formattedCountdown}
+                </p>
+                <p className="text-[11px] text-[#ABA397]">
+                  {addaStatus.isActive
+                    ? locale === 'en'
+                      ? 'Remaining in tonight’s Adda hour'
+                      : 'আজকের আড্ডার বাকি সময়'
+                    : locale === 'en'
+                      ? 'Until 10 PM Asia/Dhaka'
+                      : 'বাংলাদেশ সময় রাত ১০টা শুরু হতে বাকি'}
+                </p>
+              </div>
+
+              {!addaStatus.isActive && (
+                <button
+                  type="button"
+                  data-testid="adda-reminder-btn"
+                  onClick={() => void handleEnableAddaReminder()}
+                  aria-label="রাত ১০টার আড্ডার জন্য ব্রাউজার রিমাইন্ডার চালু করো"
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#F5B544]/35 bg-[#24201C] px-3 py-2 text-xs font-medium text-[#F5F1EB] hover:bg-[#F5B544]/15 min-h-[48px] cursor-pointer"
+                >
+                  {reminderActiveToday ? (
+                    <BellRing className="h-3.5 w-3.5 text-[#F5B544]" aria-hidden="true" />
+                  ) : (
+                    <Bell className="h-3.5 w-3.5 text-[#F5B544]" aria-hidden="true" />
+                  )}
+                  <span>
+                    {reminderActiveToday
+                      ? locale === 'en'
+                        ? 'Reminder On'
+                        : 'রিমাইন্ডার চালু আছে'
+                      : locale === 'en'
+                        ? 'Remind me (no push server)'
+                        : 'রিমাইন্ডার দাও'}
+                  </span>
+                </button>
+              )}
+              {reminderNote && <p className="text-[11px] text-[#ABA397]">{reminderNote}</p>}
+            </div>
+
+            <div
+              data-testid="daily-question-card"
+              className="rounded-2xl border border-[#F5F1EB]/10 bg-[#1B1815] p-4 flex flex-col justify-between gap-2.5"
+            >
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F5B544]">
+                  <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>আজকের প্রশ্ন</span>
+                </span>
+                <p className="text-sm font-medium text-[#F5F1EB] leading-relaxed">
+                  “{dailyQuestion.question}”
+                </p>
+              </div>
+              <p className="text-[11px] text-[#ABA397]">
+                {locale === 'en'
+                  ? 'Appears first when you match today.'
+                  : 'ম্যাচ হলেই প্রথম চিপ হিসেবে থাকবে।'}
+              </p>
+            </div>
+          </div>
 
           {/* Collapsed Optional Preferences */}
           <div id="preferences" className="w-full max-w-xl pt-3">
@@ -586,14 +812,42 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
             )}
           </div>
 
-          {/* Share Buttons (Facebook / WhatsApp with live Bangla count) */}
+          {/* Share Buttons (Facebook / WhatsApp with live Bangla count & tonight's adda time) */}
           <div className="pt-2">
-            <ShareButtons locale={locale} onlineCount={globalStats?.online ?? null} />
+            <ShareButtons locale={locale} onlineCount={globalStats?.online ?? null} refTag="fb" />
+          </div>
+        </section>
+
+        {/* QR code card for stories/screenshots + local-only personal stats */}
+        <section className="mt-6 w-full max-w-xl mx-auto grid grid-cols-1 sm:grid-cols-[auto_1fr] items-center gap-4 rounded-2xl border border-[#F5F1EB]/10 bg-[#1B1815] p-4">
+          <div
+            data-testid="landing-qr-code"
+            className="mx-auto sm:mx-0 rounded-xl bg-white p-2.5 w-fit"
+          >
+            <QRCodeSVG value={qrUrl} size={96} level="M" />
+          </div>
+          <div className="text-center sm:text-left space-y-1.5">
+            <p className="text-sm font-semibold text-[#F5F1EB]">
+              {locale === 'en' ? 'Scan to join tonight’s Adda' : 'স্ক্রিনশট বা স্টোরির জন্য QR কোড'}
+            </p>
+            <p className="text-xs text-[#ABA397] leading-relaxed">
+              {locale === 'en'
+                ? 'Generated right in your browser — share in stories or group chats.'
+                : 'তোমার ফোনেই তৈরি হয়েছে — বন্ধুদের সাথে শেয়ার করতে স্ক্যান বা স্ক্রিনশট নাও।'}
+            </p>
+            <p
+              data-testid="personal-local-stats"
+              className="text-[11px] font-mono-tabular text-[#ABA397] pt-0.5"
+            >
+              {locale === 'en'
+                ? `Saved only on this device: ${personalStats.visits} visits · ${personalStats.chats} chats`
+                : `শুধু এই ফোনেই জমা: ${personalStats.visits} বার আসা · ${personalStats.chats} টি আড্ডা`}
+            </p>
           </div>
         </section>
 
         {/* Below-the-fold Collapsed Privacy & Security Accordion */}
-        <section id="guarantees" className="mt-8 w-full max-w-xl mx-auto">
+        <section id="guarantees" className="mt-6 w-full max-w-xl mx-auto">
           <button
             type="button"
             aria-expanded={privacyOpen}

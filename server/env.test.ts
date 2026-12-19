@@ -10,8 +10,10 @@ import {
 import { buildIceServersFromEnv } from './signaling';
 import { hasConfiguredTurnServer } from '../src/core/webrtc';
 
-test('parseAndValidateEnv applies safe zero-budget STUN-only defaults without requiring secrets', () => {
-  const cfg = parseAndValidateEnv({ NODE_ENV: 'production' });
+const STRONG_TEST_ADMIN = 'xK9#mP2$vL7@nQ4!wR8&zT5*cB1^yF6%';
+
+test('parseAndValidateEnv applies safe zero-budget STUN-only defaults without requiring optional TURN secrets', () => {
+  const cfg = parseAndValidateEnv({ NODE_ENV: 'production', ADMIN_TOKEN: STRONG_TEST_ADMIN });
   assert.equal(cfg.isProduction, true);
   assert.equal(cfg.port, 3000);
   assert.deepEqual(cfg.stunUrls, DEFAULT_STUN_URLS);
@@ -27,6 +29,7 @@ test('parseAndValidateEnv accepts Render + Cloudflare Free origins and never lea
   const superSecret = 'SUPER_SECRET_TURN_CRED_987654';
   const cfg = parseAndValidateEnv({
     NODE_ENV: 'production',
+    ADMIN_TOKEN: STRONG_TEST_ADMIN,
     PORT: '10000',
     APP_URL: 'https://chat.example.org',
     ALLOWED_ORIGINS: 'https://chat.example.org, https://stranger-link.onrender.com',
@@ -67,6 +70,14 @@ test('parseAndValidateEnv fails fast on invalid PORT, ALLOWED_ORIGINS, STUN_URLS
   assert.throws(
     () => parseAndValidateEnv({ TRUST_PROXY_HOPS: '10' }),
     /TRUST_PROXY_HOPS/,
+  );
+  assert.throws(
+    () => parseAndValidateEnv({ NODE_ENV: 'production' }),
+    /ADMIN_TOKEN is required/,
+  );
+  assert.throws(
+    () => parseAndValidateEnv({ NODE_ENV: 'development', ADMIN_TOKEN: 'short-weak' }),
+    /at least 32/,
   );
 });
 

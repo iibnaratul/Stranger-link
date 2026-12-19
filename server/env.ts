@@ -1,6 +1,7 @@
 import net from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
+import { validateAdminTokenStrength } from './durgo';
 
 export interface ValidatedRuntimeConfig {
   nodeEnv: string;
@@ -18,6 +19,7 @@ export interface ValidatedRuntimeConfig {
   cfProxyEnabled: boolean;
   buildTimestamp: string;
   geminiConfigured: boolean;
+  adminTokenConfigured: boolean;
   warnings: string[];
 }
 
@@ -166,6 +168,24 @@ export function parseAndValidateEnv(
   // GEMINI_API_KEY (runtime secret, optional; only used for explicit opt-in translation)
   const geminiConfigured = Boolean(cleanPlaceholder(env.GEMINI_API_KEY, ['MY_GEMINI_API_KEY']));
 
+  // ADMIN_TOKEN (runtime secret; required & >=32 chars in production, strength-checked whenever set)
+  const rawAdminToken = cleanPlaceholder(env.ADMIN_TOKEN, []);
+  let adminTokenConfigured = false;
+  if (rawAdminToken) {
+    const check = validateAdminTokenStrength(rawAdminToken);
+    if (!check.ok) {
+      errors.push(check.reason || 'ADMIN_TOKEN is too weak.');
+    } else {
+      adminTokenConfigured = true;
+    }
+  } else if (isProduction) {
+    errors.push('ADMIN_TOKEN is required in production (minimum 32 high-entropy characters).');
+  } else {
+    warnings.push(
+      'ADMIN_TOKEN is not set in development. Admin moderation endpoints remain locked (HTTP 404).',
+    );
+  }
+
   // Production advisories (never fail startup for optional zero-budget services)
   if (isProduction) {
     if (!turnConfigured) {
@@ -203,6 +223,7 @@ export function parseAndValidateEnv(
     cfProxyEnabled,
     buildTimestamp: (env.BUILD_TIMESTAMP || new Date().toISOString()).trim(),
     geminiConfigured,
+    adminTokenConfigured,
     warnings,
   };
 }

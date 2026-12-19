@@ -70,17 +70,26 @@ export const ICEBREAKER_POOL: readonly string[] = [
 export class SessionIcebreakerPicker {
   private used = new Set<string>();
 
-  pickThree(seedFn: () => number = Math.random): string[] {
-    let available = ICEBREAKER_POOL.filter((item) => !this.used.has(item));
-    if (available.length < 3) {
-      this.used.clear();
-      available = [...ICEBREAKER_POOL];
+  pickThree(seedFn: () => number = Math.random, dailyQuestion?: string): string[] {
+    const picked: string[] = [];
+    if (dailyQuestion && dailyQuestion.trim()) {
+      const cleanDaily = dailyQuestion.trim();
+      picked.push(cleanDaily);
+      this.used.add(cleanDaily);
     }
 
-    const picked: string[] = [];
-    // Try to include at least one Bangla, one Banglish, or just shuffle nicely
+    const needed = 3 - picked.length;
+    let available = ICEBREAKER_POOL.filter((item) => !this.used.has(item));
+    if (available.length < needed) {
+      this.used.clear();
+      if (picked.length > 0) {
+        this.used.add(picked[0]);
+      }
+      available = ICEBREAKER_POOL.filter((item) => !this.used.has(item));
+    }
+
     const pool = [...available];
-    for (let i = 0; i < 3 && pool.length > 0; i++) {
+    for (let i = 0; i < needed && pool.length > 0; i++) {
       const idx = Math.floor(seedFn() * pool.length);
       const [chosen] = pool.splice(idx, 1);
       if (chosen) {

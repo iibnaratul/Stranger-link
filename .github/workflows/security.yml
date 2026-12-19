@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 jobs:
-  dependency-audit:
+  durgo-security:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,15 +21,25 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
 
-      - name: Install dependencies
+      - name: Install dependencies (pinned lockfile)
         run: bun install --frozen-lockfile
 
-      - name: Run dependency audit (non-blocking for known build-time PWA advisories)
+      - name: Run dependency audit (non-blocking for documented build-time PWA advisories)
         run: bun audit || true
 
-      - name: Check for accidental committed secrets
+      - name: Build client & server bundles
+        run: bun run build && bun run build:server
+
+      - name: Scan source repository for accidental secrets
         run: |
-          if git grep -nE '(AIza[0-9A-Za-z\-_]{35}|BEGIN (RSA|EC|PRIVATE) KEY|TURN_CREDENTIAL="[^"]+")' -- ':!.env.example' ':!docs/' ':!.github/'; then
-            echo "Potential hardcoded secret detected."
+          if git grep -nE '(AIza[0-9A-Za-z\-_]{35}|BEGIN (RSA|EC|PRIVATE) KEY|ghp_[A-Za-z0-9]{36}|sk-[A-Za-z0-9]{20,}|TURN_CREDENTIAL="[^"]+"|ADMIN_TOKEN="[^"]+")' -- ':!.env.example' ':!docs/' ':!.github/' ':!server/*.test.ts'; then
+            echo "Potential hardcoded secret detected in source."
+            exit 1
+          fi
+
+      - name: Scan built client bundle (dist/) for leaked secrets or server tokens
+        run: |
+          if grep -rnIE '(ADMIN_TOKEN|GEMINI_API_KEY|TURN_CREDENTIAL|BEGIN (RSA|EC|PRIVATE) KEY|AIza[0-9A-Za-z\-_]{35}|sk-[A-Za-z0-9]{20,}|sl_canary_)' dist/; then
+            echo "Potential secret or server-only env identifier leaked into client bundle!"
             exit 1
           fi

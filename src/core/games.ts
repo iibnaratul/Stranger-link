@@ -1,4 +1,7 @@
 import type { GameId, GameSyncPayload } from './types';
+import { STORY_LINE_MAX_LEN, STORY_STARTERS_BN, sanitizeStoryLine } from './storyCard';
+
+export { STORY_LINE_MAX_LEN };
 
 export interface IcebreakerDeck {
   icebreakers: string[];
@@ -195,7 +198,7 @@ export function createInitialGameState(isInitiator: boolean): MiniGameState {
       actualPeerLieIndex: null,
     },
     story: {
-      lines: [{ text: 'At 2:14 AM, the last ferry horn echoed across the dark river.', by: isInitiator ? 'self' : 'peer' }],
+      lines: [{ text: STORY_STARTERS_BN[0], by: isInitiator ? 'self' : 'peer' }],
       nextTurn: isInitiator ? 'peer' : 'self',
     },
   };
@@ -328,11 +331,17 @@ export function applyGameSyncEvent(
 
     case 'collaborative_story': {
       if (payload.action === 'add_line') {
-        const text = String(payload.data.text || '').trim().slice(0, 200);
+        const text = sanitizeStoryLine(String(payload.data.text || ''));
         if (text) {
           next.story.lines.push({ text, by: actor });
           next.story.nextTurn = fromSelf ? 'peer' : 'self';
         }
+      } else if (payload.action === 'reset') {
+        const seedText = sanitizeStoryLine(String(payload.data.seed || STORY_STARTERS_BN[0]));
+        next.story = {
+          lines: seedText ? [{ text: seedText, by: actor }] : [],
+          nextTurn: fromSelf ? 'peer' : 'self',
+        };
       }
       break;
     }
