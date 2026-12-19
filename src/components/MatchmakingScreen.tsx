@@ -115,7 +115,7 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.18 }}
-        className="w-full rounded-2xl border border-[#F5F1EB]/10 bg-[#1B1815] p-5 sm:p-7 space-y-5"
+        className="w-full rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface)] p-5 sm:p-7 space-y-5"
       >
         {/* Lifecycle Stepper */}
         <div className="grid grid-cols-4 gap-2 text-center">
@@ -126,12 +126,12 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
               <div key={step.state} className="space-y-1.5">
                 <div
                   className={`h-1 rounded-full transition-colors ${
-                    done || current ? 'bg-[#F5B544]' : 'bg-[#F5F1EB]/10'
+                    done || current ? 'bg-[var(--accent-connection)]' : 'bg-[var(--text-primary)]/10'
                   }`}
                 />
                 <span
                   className={`block text-[11px] font-medium ${
-                    done || current ? 'text-[#F5F1EB]' : 'text-[#ABA397]'
+                    done || current ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
                   }`}
                 >
                   {step.label}
@@ -143,17 +143,17 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
 
         {/* Center Signal Visual */}
         <div className="flex flex-col items-center text-center space-y-2.5 py-2">
-          <div className="relative flex h-16 w-16 items-center justify-center rounded-full border border-[#F5B544]/35 bg-[#F5B544]/10">
+          <div className="relative flex h-16 w-16 items-center justify-center rounded-full border border-[var(--accent-connection)]/35 bg-[var(--accent-connection)]/10">
             {lifecycle === 'ENCRYPTION_READY' ? (
-              <ShieldCheck className="h-8 w-8 text-[#F5B544]" aria-hidden="true" />
+              <ShieldCheck className="h-8 w-8 text-[var(--accent-connection)]" aria-hidden="true" />
             ) : lifecycle === 'MATCH_FOUND' || lifecycle === 'NEGOTIATING' ? (
-              <CheckCircle2 className="h-8 w-8 text-[#F5B544]" aria-hidden="true" />
+              <CheckCircle2 className="h-8 w-8 text-[var(--accent-connection)]" aria-hidden="true" />
             ) : (
-              <Loader2 className="h-8 w-8 text-[#F5B544] animate-spin" aria-hidden="true" />
+              <Loader2 className="h-8 w-8 text-[var(--accent-connection)] animate-spin" aria-hidden="true" />
             )}
           </div>
 
-          <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#F5F1EB]">
+          <h2 className="font-display text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
             {lifecycle === 'WAITING' && strings.waitingTitle}
             {lifecycle === 'MATCH_FOUND' && 'Match found!'}
             {lifecycle === 'NEGOTIATING' && 'Securing encrypted channel…'}
@@ -161,21 +161,21 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
           </h2>
 
           {lifecycle === 'WAITING' && (
-            <div className="space-y-2 text-xs text-[#ABA397]">
+            <div className="space-y-2 text-xs text-[var(--text-muted)]">
               {onlineCount !== null && (
-                <p className="text-sm text-[#F5F1EB]/90">{strings.waitingOnlineLine(onlineCount)}</p>
+                <p className="text-sm text-[var(--text-primary)]/90">{strings.waitingOnlineLine(onlineCount)}</p>
               )}
               {queueLooksSolo ? (
                 <div
                   data-testid="solo-queue-notice"
-                  className="rounded-xl border border-[#F5B544]/25 bg-[#F5B544]/8 px-4 py-2.5 text-xs text-[#F5F1EB]/90 space-y-1"
+                  className="rounded-xl border border-[var(--accent-connection)]/25 bg-[var(--accent-connection)]/8 px-4 py-2.5 text-xs text-[var(--text-primary)]/90 space-y-1"
                 >
                   <p>
                     {locale === 'en'
                       ? 'You are the first one here right now — someone new should join soon.'
                       : 'এই মুহূর্তে তুমিই প্রথম — একটু পরেই নতুন কেউ যোগ দেবে।'}
                   </p>
-                  <p className="text-[#F5B544] font-medium">
+                  <p className="text-[var(--accent-connection)] font-medium">
                     {addaStatus.isActive
                       ? locale === 'en'
                         ? 'Adda is live right now 🔥'
@@ -189,7 +189,7 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
                 <p>{strings.waitingEstimateFast}</p>
               )}
               {queueStatus && (
-                <p className="font-mono-tabular text-[11px] text-[#ABA397]">
+                <p className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
                   {locale === 'en'
                     ? `Position ${queueStatus.position}/${queueStatus.queueSize} · Elapsed ${elapsedSec}s`
                     : `সিরিয়াল ${queueStatus.position}/${queueStatus.queueSize} · অপেক্ষা ${elapsedSec}s`}
@@ -212,8 +212,8 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
               aria-label="ম্যাচ হলে ট্যাব ও শব্দে জানাও"
               className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold min-h-[48px] cursor-pointer transition-colors ${
                 notifyEnabled
-                  ? 'border-[#F5B544] bg-[#F5B544] text-[#12100E]'
-                  : 'border-[#F5B544]/40 bg-[#F5B544]/12 text-[#F5B544] hover:bg-[#F5B544]/20'
+                  ? 'border-[var(--accent-connection)] bg-[var(--accent-connection)] text-[var(--text-on-accent)]'
+                  : 'border-[var(--accent-connection)]/40 bg-[var(--accent-connection)]/12 text-[var(--accent-connection)] hover:bg-[var(--accent-connection)]/20'
               }`}
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
@@ -230,19 +230,19 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
           )}
 
           {peerSummary && (
-            <div className="w-full rounded-xl border border-[#F5F1EB]/10 bg-[#24201C] p-4 text-left space-y-1.5 mt-1">
-              <div className="flex items-center justify-between text-xs text-[#ABA397]">
+            <div className="w-full rounded-xl border border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] p-4 text-left space-y-1.5 mt-1">
+              <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
                 <span>Compatibility Score</span>
-                <span className="font-mono-tabular text-[#F5B544] font-semibold">
+                <span className="font-mono-tabular text-[var(--accent-connection)] font-semibold">
                   {compatibilityScore}%
                 </span>
               </div>
-              <p className="text-sm text-[#F5F1EB]">
+              <p className="text-sm text-[var(--text-primary)]">
                 {peerSummary.ageBracket} · {peerSummary.mood} · {peerSummary.feeling} ·{' '}
                 {peerSummary.language}
               </p>
               {compatibilityReasons.length > 0 && (
-                <p className="text-xs text-[#ABA397]">
+                <p className="text-xs text-[var(--text-muted)]">
                   Matched on: {compatibilityReasons.join(' · ')}
                 </p>
               )}
@@ -255,8 +255,8 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
 
         {/* Quick Matching Modes */}
         {lifecycle === 'WAITING' && (
-          <div className="space-y-2 border-t border-[#F5F1EB]/8 pt-4">
-            <p className="text-xs font-medium text-[#ABA397]">
+          <div className="space-y-2 border-t border-[var(--text-primary)]/8 pt-4">
+            <p className="text-xs font-medium text-[var(--text-muted)]">
               {locale === 'en'
                 ? 'Switch mode without leaving queue:'
                 : 'লাইন না ছেড়েই মোড বদলাও:'}
@@ -269,8 +269,8 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
                   onClick={() => onSwitchMode(m.value)}
                   className={`rounded-xl border px-3 py-2 text-xs font-medium transition-colors min-h-[42px] cursor-pointer ${
                     currentMode === m.value
-                      ? 'border-[#F5B544] bg-[#F5B544]/15 text-[#F5F1EB]'
-                      : 'border-[#F5F1EB]/10 bg-[#24201C] text-[#ABA397] hover:text-[#F5F1EB]'
+                      ? 'border-[var(--accent-connection)] bg-[var(--accent-connection)]/15 text-[var(--text-primary)]'
+                      : 'border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {m.label}
@@ -290,7 +290,7 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
             type="button"
             onClick={onCancel}
             aria-label="অপেক্ষা বাতিল করো"
-            className="inline-flex items-center gap-2 rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-4 py-2.5 text-xs font-medium text-[#F5F1EB] hover:bg-[#2F2A25] min-h-[48px] cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-4 py-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--border-subtle)] min-h-[48px] cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
             {strings.waitingCancel}

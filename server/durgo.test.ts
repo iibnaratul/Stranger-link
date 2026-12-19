@@ -218,8 +218,10 @@ test('Production HTTP server serves strict CSP (no unsafe-inline scripts), honey
   const base = `http://127.0.0.1:${port}`;
 
   try {
-    // 1. Health endpoint + strict security headers
-    const healthRes = await fetch(`${base}/api/health`);
+    // 1. Health endpoint + strict security headers on standalone production domain
+    const healthRes = await fetch(`${base}/api/health`, {
+      headers: { 'X-Forwarded-Host': 'chat.example.org' },
+    });
     assert.equal(healthRes.status, 200);
     const csp = healthRes.headers.get('content-security-policy') || '';
     const directives = Object.fromEntries(
@@ -231,11 +233,19 @@ test('Production HTTP server serves strict CSP (no unsafe-inline scripts), honey
     );
     assert.equal(directives['script-src'], "'self'");
     assert.equal(directives['style-src'], "'self' https://fonts.googleapis.com");
+    assert.equal(directives['frame-ancestors'], "'none'");
     assert.ok(csp.includes("require-trusted-types-for 'script'"));
     assert.equal(healthRes.headers.get('x-frame-options'), 'DENY');
     assert.equal(healthRes.headers.get('referrer-policy'), 'no-referrer');
     assert.equal(healthRes.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(healthRes.headers.get('x-powered-by'), null);
+
+    // 1b. AI Studio *.run.app preview host allows embedding inside AI Studio iframe
+    const previewRes = await fetch(`${base}/api/health`, {
+      headers: { 'X-Forwarded-Host': 'ais-dev-preview.asia-southeast1.run.app' },
+    });
+    assert.equal(previewRes.headers.get('x-frame-options'), null);
+    assert.ok((previewRes.headers.get('content-security-policy') || '').includes('https://aistudio.google.com'));
 
     // 2. Honeypot decoy returns Bangla "ধরা পড়েছো" and increments honeypotHits
     const hpRes = await fetch(`${base}/admin`, { headers: { 'User-Agent': 'durgo-test-browser/1.0' } });

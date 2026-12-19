@@ -277,7 +277,7 @@ export const MediaComposerModal: React.FC<MediaComposerModalProps> = ({
       aria-label="Ephemeral Media Composer"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#101115] p-5 sm:p-6 space-y-5">
+      <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[var(--surface)] p-5 sm:p-6 space-y-5">
         <div className="flex items-center justify-between border-b border-white/10 pb-3">
           <h2 className="font-display text-base font-semibold text-white">
             Send Ephemeral Media
@@ -289,14 +289,14 @@ export const MediaComposerModal: React.FC<MediaComposerModalProps> = ({
               onClose();
             }}
             aria-label="Close media composer"
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-white/10 hover:text-white"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
         {/* Mode Tabs */}
-        <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[#17181f] p-1">
+        <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[var(--surface-elevated)] p-1">
           {(
             [
               { id: 'photo', label: 'Photo', icon: ImageIcon },
@@ -316,7 +316,7 @@ export const MediaComposerModal: React.FC<MediaComposerModalProps> = ({
                   setTab(item.id);
                 }}
                 className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition-colors min-h-[40px] ${
-                  active ? 'bg-violet-600 text-white' : 'text-zinc-400 hover:text-white'
+                  active ? 'bg-[var(--accent-connection)] text-[var(--text-on-accent)]' : 'text-[var(--text-muted)] hover:text-white'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -332,12 +332,12 @@ export const MediaComposerModal: React.FC<MediaComposerModalProps> = ({
             {cameraActive && (
               <div className="relative overflow-hidden rounded-xl border border-white/10 bg-black">
                 <video ref={videoRef} autoPlay muted playsInline className="w-full max-h-64 object-cover" />
-                <div className="flex items-center justify-center gap-3 p-3 bg-[#101115]/90">
+                <div className="flex items-center justify-center gap-3 p-3 bg-[var(--surface)]/90">
                   {tab === 'photo' ? (
                     <button
                       type="button"
                       onClick={() => void snapPhotoFromCamera()}
-                      className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white min-h-[40px]"
+                      className="rounded-xl bg-[var(--accent-connection)] px-4 py-2 text-xs font-semibold text-[var(--text-on-accent)] min-h-[40px]"
                     >
                       Capture Photo
                     </button>
@@ -369,18 +369,18 @@ export const MediaComposerModal: React.FC<MediaComposerModalProps> = ({
                   <button
                     type="button"
                     onClick={() => void startCameraPreview()}
-                    className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#17181f] px-4 py-3 text-xs font-medium text-white hover:bg-white/10 min-h-[48px]"
+                    className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-[var(--surface-elevated)] px-4 py-3 text-xs font-medium text-white hover:bg-white/10 min-h-[48px]"
                   >
-                    <Camera className="h-4 w-4 text-violet-400" aria-hidden="true" />
+                    <Camera className="h-4 w-4 text-[var(--accent-connection)]" aria-hidden="true" />
                     {tab === 'photo' ? 'Use Camera' : 'Record Short Video'}
                   </button>
                 ) : !recording ? (
                   <button
                     type="button"
                     onClick={() => void startRecording()}
-                    className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#17181f] px-4 py-3 text-xs font-medium text-white hover:bg-white/10 min-h-[48px]"
+                    className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-[var(--surface-elevated)] px-4 py-3 text-xs font-medium text-white hover:bg-white/10 min-h-[48px]"
                   >
-                    <Mic className="h-4 w-4 text-violet-400" aria-hidden="true" />
+                    <Mic className="h-4 w-4 text-[var(--accent-connection)]" aria-hidden="true" />
                     Record Voice Note
                   </button>
                 ) : (
@@ -394,7 +394,7 @@ export const MediaComposerModal: React.FC<MediaComposerModalProps> = ({
                   </button>
                 )}
 
-                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#17181f] px-4 py-3 text-xs font-medium text-white hover:bg-white/10 min-h-[48px]">
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/15 bg-[var(--surface-elevated)] px-4 py-3 text-xs font-medium text-white hover:bg-white/10 min-h-[48px]">
                   <Upload className="h-4 w-4 text-blue-400" aria-hidden="true" />
                   <span>
                     {tab === 'photo' ? 'Choose Photo' : tab === 'video' ? 'Choose Video' : 'Choose Audio'}
@@ -419,7 +419,7 @@ export const MediaComposerModal: React.FC<MediaComposerModalProps> = ({
 
         {/* Preview */}
         {previewUrl && (
-          <div className="space-y-3 rounded-xl border border-white/10 bg-[#17181f] p-3">
+          <div className="space-y-3 rounded-xl border border-white/10 bg-[var(--surface-elevated)] p-3">
             {tab === 'photo' && (
               <img
                 src={previewUrl}
@@ -437,7 +437,7 @@ export const MediaComposerModal: React.FC<MediaComposerModalProps> = ({
               />
             )}
             {tab === 'voice' && <audio src={previewUrl} controls className="w-full" />}
-            <div className="flex items-center justify-between text-xs text-zinc-400">
+            <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
               <span>
                 Compressed size: {preparedBytes ? Math.round(preparedBytes.byteLength / 1024) : 0} KB
               </span>
@@ -455,14 +455,14 @@ export const MediaComposerModal: React.FC<MediaComposerModalProps> = ({
         {/* Expiration & Blur */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label htmlFor="media-exp" className="block text-xs font-medium text-zinc-300">
+            <label htmlFor="media-exp" className="block text-xs font-medium text-[var(--text-secondary)]">
               Viewing expiration
             </label>
             <select
               id="media-exp"
               value={expiration}
               onChange={(e) => setExpiration(e.target.value as 'view_once' | '10s' | '30s')}
-              className="w-full rounded-xl border border-white/15 bg-[#17181f] px-3 py-2 text-xs text-white min-h-[40px]"
+              className="w-full rounded-xl border border-white/15 bg-[var(--surface-elevated)] px-3 py-2 text-xs text-white min-h-[40px]"
             >
               <option value="view_once">View once (delete after closing)</option>
               <option value="10s">10 seconds after opening</option>
@@ -471,19 +471,19 @@ export const MediaComposerModal: React.FC<MediaComposerModalProps> = ({
           </div>
 
           {tab !== 'voice' && (
-            <label className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#17181f] px-3 py-2 text-xs text-zinc-300 cursor-pointer min-h-[40px] self-end">
+            <label className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[var(--surface-elevated)] px-3 py-2 text-xs text-[var(--text-secondary)] cursor-pointer min-h-[40px] self-end">
               <input
                 type="checkbox"
                 checked={blurBeforeOpen}
                 onChange={(e) => setBlurBeforeOpen(e.target.checked)}
-                className="h-4 w-4 rounded border-white/20 bg-black text-violet-600"
+                className="h-4 w-4 rounded border-white/20 bg-black text-[var(--accent-connection)]"
               />
               <span>Blur preview before opening</span>
             </label>
           )}
         </div>
 
-        <p className="text-[11px] text-zinc-500 leading-relaxed">
+        <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
           Transferred peer-to-peer with AES-256-GCM chunk encryption. Never uploaded to cloud storage.
           Note: recipient OS screenshots cannot be blocked by browsers.
         </p>
@@ -501,7 +501,7 @@ export const MediaComposerModal: React.FC<MediaComposerModalProps> = ({
               stopLiveCapture();
               onClose();
             }}
-            className="rounded-xl border border-white/15 px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-white/5 min-h-[44px]"
+            className="rounded-xl border border-white/15 px-4 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-white/5 min-h-[44px]"
           >
             Cancel
           </button>
@@ -509,7 +509,7 @@ export const MediaComposerModal: React.FC<MediaComposerModalProps> = ({
             type="button"
             disabled={!preparedBytes || sending}
             onClick={() => void handleSend()}
-            className="rounded-xl bg-violet-600 px-5 py-2 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-40 min-h-[44px]"
+            className="rounded-xl bg-[var(--accent-connection)] px-5 py-2 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-connection-hover)] disabled:opacity-40 min-h-[44px]"
           >
             {sending ? 'Encrypting & Sending...' : 'Send Encrypted'}
           </button>

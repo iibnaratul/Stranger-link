@@ -423,10 +423,10 @@ function buildHoneypotHtml() {
 <meta name="robots" content="noindex,nofollow" />
 <title>\u098F\u0996\u09BE\u09A8\u09C7 \u0995\u09BF\u099B\u09C1 \u09A8\u09C7\u0987</title>
 </head>
-<body style="background:#12100e;color:#f5f1eb;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;padding:24px;">
+<body style="background:#0b0e1a;color:#e8ecfa;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;padding:24px;">
 <main>
-<h1 style="font-size:28px;margin-bottom:10px;color:#f5b544;">\u09A7\u09B0\u09BE \u09AA\u09A1\u09BC\u09C7\u099B\u09CB \u{1F440}</h1>
-<p style="font-size:16px;color:#aba397;max-width:380px;line-height:1.6;">\u098F\u0996\u09BE\u09A8\u09C7 \u0995\u09BF\u099B\u09C1 \u09A8\u09C7\u0987\u0964 \u0995\u09CB\u09A8\u09CB \u0997\u09CB\u09AA\u09A8 \u09A6\u09B0\u099C\u09BE, \u0995\u09CB\u09A8\u09CB \u09A1\u09C7\u099F\u09BE\u09AC\u09C7\u09B8, \u0995\u09CB\u09A8\u09CB \u09AA\u09BE\u09B8\u0993\u09AF\u09BC\u09BE\u09B0\u09CD\u09A1 \u2014 \u0995\u09BF\u099B\u09C1\u0987 \u09A8\u09BE\u0964 \u09AD\u09BE\u09B2\u09CB \u09A5\u09C7\u0995\u09CB\u0964</p>
+<h1 style="font-size:28px;margin-bottom:10px;color:#7c8cff;">\u09A7\u09B0\u09BE \u09AA\u09A1\u09BC\u09C7\u099B\u09CB \u{1F440}</h1>
+<p style="font-size:16px;color:#8e99b5;max-width:380px;line-height:1.6;">\u098F\u0996\u09BE\u09A8\u09C7 \u0995\u09BF\u099B\u09C1 \u09A8\u09C7\u0987\u0964 \u0995\u09CB\u09A8\u09CB \u0997\u09CB\u09AA\u09A8 \u09A6\u09B0\u099C\u09BE, \u0995\u09CB\u09A8\u09CB \u09A1\u09C7\u099F\u09BE\u09AC\u09C7\u09B8, \u0995\u09CB\u09A8\u09CB \u09AA\u09BE\u09B8\u0993\u09AF\u09BC\u09BE\u09B0\u09CD\u09A1 \u2014 \u0995\u09BF\u099B\u09C1\u0987 \u09A8\u09BE\u0964 \u09AD\u09BE\u09B2\u09CB \u09A5\u09C7\u0995\u09CB\u0964</p>
 </main>
 </body>
 </html>`;
@@ -3247,20 +3247,28 @@ async function createAppServer() {
     res.status(404).json({ error: "Not found." });
   };
   app.use((req, res, next) => {
+    const rawHost = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim().toLowerCase();
+    const hostname = rawHost.split(":")[0];
+    const isAiStudioPreview = !config.isProduction || hostname.endsWith(".run.app") || hostname === "localhost" || hostname === "127.0.0.1";
     res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Referrer-Policy", "no-referrer");
-    res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
-    res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+    if (!isAiStudioPreview) {
+      res.setHeader("X-Frame-Options", "DENY");
+      res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+      res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+    } else {
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    }
     res.setHeader(
       "Permissions-Policy",
       "camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()"
     );
+    const frameAncestors = isAiStudioPreview ? "frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com https://*.run.app" : "frame-ancestors 'none'";
     const baseCsp = config.isProduction ? [
       "default-src 'self'",
       "base-uri 'self'",
       "form-action 'self'",
-      "frame-ancestors 'none'",
+      frameAncestors,
       "object-src 'none'",
       "script-src 'self'",
       "style-src 'self' https://fonts.googleapis.com",
@@ -3277,7 +3285,7 @@ async function createAppServer() {
       "default-src 'self'",
       "base-uri 'self'",
       "form-action 'self'",
-      "frame-ancestors 'none'",
+      frameAncestors,
       "object-src 'none'",
       "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",

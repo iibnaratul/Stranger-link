@@ -13,23 +13,23 @@ export const RulesModal: React.FC<RulesModalProps> = ({ onClose }) => (
     data-testid="rules-modal"
     className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4 backdrop-blur-sm"
   >
-    <div className="w-full max-w-lg rounded-t-3xl sm:rounded-2xl border border-[#F5F1EB]/12 bg-[#1B1815] p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-      <div className="flex items-center justify-between border-b border-[#F5F1EB]/10 pb-3">
-        <h2 className="font-display text-base font-semibold text-[#F5F1EB] flex items-center gap-2">
-          <BookOpen className="h-4 w-4 text-[#F5B544]" aria-hidden="true" />
+    <div className="w-full max-w-lg rounded-t-3xl sm:rounded-2xl border border-[var(--text-primary)]/12 bg-[var(--surface)] p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div className="flex items-center justify-between border-b border-[var(--text-primary)]/10 pb-3">
+        <h2 className="font-display text-base font-semibold text-[var(--text-primary)] flex items-center gap-2">
+          <BookOpen className="h-4 w-4 text-[var(--accent-connection)]" aria-hidden="true" />
           <span>STRANGER//LINK নিয়মাবলি (বাংলা)</span>
         </h2>
         <button
           type="button"
           onClick={onClose}
           aria-label="নিয়মাবলি বন্ধ করো"
-          className="flex h-10 w-10 items-center justify-center rounded-xl text-[#ABA397] hover:bg-[#24201C] cursor-pointer"
+          className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--surface-elevated)] cursor-pointer"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
-      <ul className="space-y-2.5 text-xs text-[#F5F1EB]/90 leading-relaxed list-disc pl-5">
+      <ul className="space-y-2.5 text-xs text-[var(--text-primary)]/90 leading-relaxed list-disc pl-5">
         <li>
           <strong>শুধুমাত্র ১৮+:</strong> আড্ডা ও ছায়া ফিড উভয়ই ১৮ বছর বা তার বেশি বয়সীদের জন্য।
         </li>
@@ -54,19 +54,19 @@ export const RulesModal: React.FC<RulesModalProps> = ({ onClose }) => (
         </li>
       </ul>
 
-      <div className="rounded-xl border border-[#F5B544]/25 bg-[#F5B544]/8 p-3 text-xs text-[#ABA397] flex items-start gap-2">
-        <Shield className="h-4 w-4 text-[#F5B544] shrink-0 mt-0.5" aria-hidden="true" />
+      <div className="rounded-xl border border-[var(--accent-connection)]/25 bg-[var(--accent-connection)]/8 p-3 text-xs text-[var(--text-muted)] flex items-start gap-2">
+        <Shield className="h-4 w-4 text-[var(--accent-connection)] shrink-0 mt-0.5" aria-hidden="true" />
         <span>
-          যেকোনো সময় খারাপ লাগলে <strong className="text-[#F5F1EB]">রিপোর্ট</strong>,{' '}
-          <strong className="text-[#F5F1EB]">ব্লক</strong> অথবা{' '}
-          <strong className="text-[#E5484D]">Panic Exit</strong> ব্যবহার করো।
+          যেকোনো সময় খারাপ লাগলে <strong className="text-[var(--text-primary)]">রিপোর্ট</strong>,{' '}
+          <strong className="text-[var(--text-primary)]">ব্লক</strong> অথবা{' '}
+          <strong className="text-[var(--danger)]">Panic Exit</strong> ব্যবহার করো।
         </span>
       </div>
 
       <button
         type="button"
         onClick={onClose}
-        className="w-full rounded-xl bg-[#F5B544] px-4 py-3 text-xs font-semibold text-[#12100E] hover:bg-[#F8C464] min-h-[46px] cursor-pointer"
+        className="w-full rounded-xl bg-[var(--accent-connection)] px-4 py-3 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-connection-hover)] min-h-[46px] cursor-pointer"
       >
         বুঝেছি
       </button>

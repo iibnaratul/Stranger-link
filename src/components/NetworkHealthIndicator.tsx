@@ -27,15 +27,15 @@ const STATUS_STYLES: Record<
     border: 'border-blue-500/25',
   },
   RECONNECTING: {
-    dot: 'bg-amber-400',
-    text: 'text-amber-300',
-    border: 'border-amber-500/35',
+    dot: 'bg-[var(--accent-connection)]',
+    text: 'text-[var(--accent-connection-hover)]',
+    border: 'border-[var(--accent-connection)]/35',
     pulse: true,
   },
   UNSTABLE: {
-    dot: 'bg-orange-400',
-    text: 'text-orange-300',
-    border: 'border-orange-500/35',
+    dot: 'bg-[var(--danger)]',
+    text: 'text-[var(--danger)]',
+    border: 'border-[var(--danger)]/35',
     pulse: true,
   },
   DISCONNECTED: {
@@ -44,8 +44,8 @@ const STATUS_STYLES: Record<
     border: 'border-rose-500/35',
   },
   UNKNOWN: {
-    dot: 'bg-zinc-500',
-    text: 'text-zinc-300',
+    dot: 'bg-[var(--text-muted)]',
+    text: 'text-[var(--text-secondary)]',
     border: 'border-white/10',
   },
 };
@@ -74,7 +74,7 @@ export const NetworkHealthIndicator: React.FC<NetworkHealthIndicatorProps> = mem
             aria-expanded={expanded}
             aria-label={`Network health ${health.status}, latency ${latencyText}`}
             onClick={() => setExpanded((v) => !v)}
-            className={`inline-flex items-center gap-2 rounded-xl border bg-[#24201C] px-2.5 py-1.5 text-[11px] font-medium transition-colors min-h-[36px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544] ${style.border}`}
+            className={`inline-flex items-center gap-2 rounded-xl border bg-[var(--surface-elevated)] px-2.5 py-1.5 text-[11px] font-medium transition-colors min-h-[36px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)] ${style.border}`}
           >
             <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
               {style.pulse && !prefersReducedMotion && (
@@ -87,12 +87,12 @@ export const NetworkHealthIndicator: React.FC<NetworkHealthIndicatorProps> = mem
               <span className={`relative inline-flex h-2 w-2 rounded-full ${style.dot}`} />
             </span>
             <span className={`tracking-wide font-semibold ${style.text}`}>{health.status}</span>
-            <span aria-hidden="true" className="text-[#5C554C]">·</span>
-            <span className="font-mono-tabular text-[#F5F1EB]">{latencyText}</span>
+            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+            <span className="font-mono-tabular text-[var(--text-primary)]">{latencyText}</span>
             {expanded ? (
-              <ChevronUp className="h-3 w-3 text-[#ABA397]" aria-hidden="true" />
+              <ChevronUp className="h-3 w-3 text-[var(--text-muted)]" aria-hidden="true" />
             ) : (
-              <ChevronDown className="h-3 w-3 text-[#ABA397]" aria-hidden="true" />
+              <ChevronDown className="h-3 w-3 text-[var(--text-muted)]" aria-hidden="true" />
             )}
           </button>
 
@@ -100,38 +100,38 @@ export const NetworkHealthIndicator: React.FC<NetworkHealthIndicatorProps> = mem
             <div
               role="region"
               aria-label="Network Health Diagnostics"
-              className="absolute right-0 mt-2 w-64 rounded-xl border border-[#F5F1EB]/12 bg-[#1B1815] p-3.5 text-xs shadow-2xl z-40 space-y-2"
+              className="absolute right-0 mt-2 w-64 rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface)] p-3.5 text-xs shadow-2xl z-40 space-y-2"
             >
               <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-200">
-                  <Activity className="h-3.5 w-3.5 text-violet-400" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+                  <Activity className="h-3.5 w-3.5 text-[var(--accent-connection)]" aria-hidden="true" />
                   Network Health
                 </span>
                 <span className={`font-semibold ${style.text}`}>{health.status}</span>
               </div>
               <dl className="space-y-1.5 text-[11px] font-mono-tabular">
                 <div className="flex justify-between">
-                  <dt className="text-zinc-400">WebSocket state</dt>
-                  <dd className="text-zinc-200 uppercase">{health.wsState}</dd>
+                  <dt className="text-[var(--text-muted)]">WebSocket state</dt>
+                  <dd className="text-[var(--text-primary)] uppercase">{health.wsState}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-zinc-400">Median RTT</dt>
-                  <dd className="text-zinc-200">
+                  <dt className="text-[var(--text-muted)]">Median RTT</dt>
+                  <dd className="text-[var(--text-primary)]">
                     {latencyText} ({health.qualityLabel})
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-zinc-400">Last heartbeat</dt>
-                  <dd className="text-zinc-200">{lastAckLabel}</dd>
+                  <dt className="text-[var(--text-muted)]">Last heartbeat</dt>
+                  <dd className="text-[var(--text-primary)]">{lastAckLabel}</dd>
                 </div>
                 {health.reconnectAttempt > 0 && (
                   <div className="flex justify-between">
-                    <dt className="text-amber-300">Reconnect</dt>
-                    <dd className="text-amber-200">Attempt {health.reconnectAttempt}...</dd>
+                    <dt className="text-[var(--accent-connection-hover)]">Reconnect</dt>
+                    <dd className="text-[var(--text-primary)]">Attempt {health.reconnectAttempt}...</dd>
                   </div>
                 )}
               </dl>
-              <p className="text-[10px] text-zinc-500 leading-snug pt-1 border-t border-white/10">
+              <p className="text-[10px] text-[var(--text-muted)] leading-snug pt-1 border-t border-white/10">
                 Local diagnostic only — kept in memory, never logged or shared with third parties.
               </p>
             </div>
@@ -145,10 +145,10 @@ export const NetworkHealthIndicator: React.FC<NetworkHealthIndicatorProps> = mem
         role="status"
         aria-live="polite"
         data-testid="network-health-indicator"
-        className={`rounded-xl border bg-[#101115] px-3.5 py-2.5 space-y-1.5 ${style.border}`}
+        className={`rounded-xl border bg-[var(--surface)] px-3.5 py-2.5 space-y-1.5 ${style.border}`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="text-[11px] font-semibold tracking-[0.08em] text-zinc-400">
+          <span className="text-[11px] font-semibold tracking-[0.08em] text-[var(--text-muted)]">
             NETWORK HEALTH
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -166,18 +166,18 @@ export const NetworkHealthIndicator: React.FC<NetworkHealthIndicatorProps> = mem
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tabular text-zinc-300">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tabular text-[var(--text-secondary)]">
           {health.status === 'RECONNECTING' && health.reconnectAttempt > 0 ? (
-            <span className="text-amber-200">Attempt {health.reconnectAttempt}...</span>
+            <span className="text-[var(--text-primary)]">Attempt {health.reconnectAttempt}...</span>
           ) : (
             <span>
               Latency: <strong className="font-medium text-white">{latencyText}</strong>
               {health.qualityLabel !== 'N/A' && (
-                <span className="text-zinc-400"> ({health.qualityLabel})</span>
+                <span className="text-[var(--text-muted)]"> ({health.qualityLabel})</span>
               )}
             </span>
           )}
-          <span className="text-[11px] text-zinc-500">
+          <span className="text-[11px] text-[var(--text-muted)]">
             WS: {health.wsState.toUpperCase()}
             {health.lastAckAt ? ` · ACK ${lastAckLabel}` : ''}
           </span>

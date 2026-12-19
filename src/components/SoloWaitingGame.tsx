@@ -95,7 +95,7 @@ export const SoloWaitingGame: React.FC<SoloWaitingGameProps> = ({ locale }) => {
   return (
     <div
       data-testid="solo-waiting-game"
-      className="rounded-2xl border border-[#F5F1EB]/10 bg-[#24201C] p-4 space-y-3 text-left"
+      className="rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] p-4 space-y-3 text-left"
     >
       {/* Rotating activity switcher */}
       <div className="grid grid-cols-3 gap-1.5" role="tablist" aria-label="অপেক্ষার সময় মজার কিছু">
@@ -107,8 +107,8 @@ export const SoloWaitingGame: React.FC<SoloWaitingGameProps> = ({ locale }) => {
           aria-label="রিঅ্যাকশন গেম"
           className={`inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-medium min-h-[48px] cursor-pointer transition-colors ${
             tab === 'reaction'
-              ? 'border-[#F5B544] bg-[#F5B544]/15 text-[#F5B544]'
-              : 'border-[#F5F1EB]/10 bg-[#1B1815] text-[#ABA397] hover:text-[#F5F1EB]'
+              ? 'border-[var(--accent-connection)] bg-[var(--accent-connection)]/15 text-[var(--accent-connection)]'
+              : 'border-[var(--text-primary)]/10 bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
           }`}
         >
           <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -122,8 +122,8 @@ export const SoloWaitingGame: React.FC<SoloWaitingGameProps> = ({ locale }) => {
           aria-label="ধাঁধা দেখো"
           className={`inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-medium min-h-[48px] cursor-pointer transition-colors ${
             tab === 'riddle'
-              ? 'border-[#F5B544] bg-[#F5B544]/15 text-[#F5B544]'
-              : 'border-[#F5F1EB]/10 bg-[#1B1815] text-[#ABA397] hover:text-[#F5F1EB]'
+              ? 'border-[var(--accent-connection)] bg-[var(--accent-connection)]/15 text-[var(--accent-connection)]'
+              : 'border-[var(--text-primary)]/10 bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
           }`}
         >
           <HelpCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -137,8 +137,8 @@ export const SoloWaitingGame: React.FC<SoloWaitingGameProps> = ({ locale }) => {
           aria-label="কথা শুরুর আইডিয়া"
           className={`inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-medium min-h-[48px] cursor-pointer transition-colors ${
             tab === 'icebreaker'
-              ? 'border-[#F5B544] bg-[#F5B544]/15 text-[#F5B544]'
-              : 'border-[#F5F1EB]/10 bg-[#1B1815] text-[#ABA397] hover:text-[#F5F1EB]'
+              ? 'border-[var(--accent-connection)] bg-[var(--accent-connection)]/15 text-[var(--accent-connection)]'
+              : 'border-[var(--text-primary)]/10 bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
           }`}
         >
           <MessageSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -149,22 +149,22 @@ export const SoloWaitingGame: React.FC<SoloWaitingGameProps> = ({ locale }) => {
       {tab === 'reaction' && (
         <div className="space-y-2">
           {bestMs !== null && (
-            <div className="flex justify-end text-[11px] font-mono-tabular text-[#ABA397]">
-              Best: <strong className="ml-1 text-[#F5B544]">{bestMs}ms</strong>
+            <div className="flex justify-end text-[11px] font-mono-tabular text-[var(--text-muted)]">
+              Best: <strong className="ml-1 text-[var(--accent-connection)]">{bestMs}ms</strong>
             </div>
           )}
           <button
             type="button"
             onClick={handlePadTap}
             aria-label="রিঅ্যাকশন টেস্ট প্যাড"
-            className={`w-full rounded-xl border px-4 py-4 text-sm font-semibold transition-colors min-h-[64px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544] ${
+            className={`w-full rounded-xl border px-4 py-4 text-sm font-semibold transition-colors min-h-[64px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)] ${
               phase === 'ready'
-                ? 'border-[#F5B544] bg-[#F5B544] text-[#12100E]'
+                ? 'border-[var(--accent-connection)] bg-[var(--accent-connection)] text-[var(--text-on-accent)]'
                 : phase === 'waiting'
-                  ? 'border-[#F5B544]/30 bg-[#1B1815] text-[#ABA397]'
+                  ? 'border-[var(--accent-connection)]/30 bg-[var(--surface)] text-[var(--text-muted)]'
                   : phase === 'early'
-                    ? 'border-[#E5484D]/50 bg-[#E5484D]/15 text-[#F5F1EB]'
-                    : 'border-[#F5F1EB]/12 bg-[#1B1815] text-[#F5F1EB] hover:border-[#F5B544]/40'
+                    ? 'border-[var(--danger)]/50 bg-[var(--danger)]/15 text-[var(--text-primary)]'
+                    : 'border-[var(--text-primary)]/12 bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--accent-connection)]/40'
             }`}
           >
             {padLabel}
@@ -173,17 +173,17 @@ export const SoloWaitingGame: React.FC<SoloWaitingGameProps> = ({ locale }) => {
       )}
 
       {tab === 'riddle' && (
-        <div className="flex items-start justify-between gap-3 rounded-xl border border-[#F5F1EB]/10 bg-[#1B1815] p-3.5">
+        <div className="flex items-start justify-between gap-3 rounded-xl border border-[var(--text-primary)]/10 bg-[var(--surface)] p-3.5">
           <div className="space-y-2 text-xs min-w-0">
-            <p className="text-sm text-[#F5F1EB]/95 leading-relaxed">{riddle.q}</p>
+            <p className="text-sm text-[var(--text-primary)]/95 leading-relaxed">{riddle.q}</p>
             {showAnswer ? (
-              <p className="text-sm font-medium text-[#F5B544]">{riddle.a}</p>
+              <p className="text-sm font-medium text-[var(--accent-connection)]">{riddle.a}</p>
             ) : (
               <button
                 type="button"
                 onClick={() => setShowAnswer(true)}
                 aria-label="ধাঁধার উত্তর দেখাও"
-                className="rounded-lg border border-[#F5F1EB]/12 bg-[#24201C] px-3 py-2 text-xs text-[#ABA397] hover:text-[#F5F1EB] min-h-[40px] cursor-pointer"
+                className="rounded-lg border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3 py-2 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] min-h-[40px] cursor-pointer"
               >
                 {locale === 'en' ? 'Show answer' : 'উত্তর দেখো'}
               </button>
@@ -196,7 +196,7 @@ export const SoloWaitingGame: React.FC<SoloWaitingGameProps> = ({ locale }) => {
               setRiddleIdx((i) => i + 1);
             }}
             aria-label="পরের ধাঁধা"
-            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#F5F1EB]/10 bg-[#24201C] text-[#ABA397] hover:text-[#F5F1EB] cursor-pointer"
+            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -206,13 +206,13 @@ export const SoloWaitingGame: React.FC<SoloWaitingGameProps> = ({ locale }) => {
       {tab === 'icebreaker' && (
         <div
           data-testid="waiting-icebreaker-preview"
-          className="flex items-center justify-between gap-3 rounded-xl border border-[#F5F1EB]/10 bg-[#1B1815] p-3.5"
+          className="flex items-center justify-between gap-3 rounded-xl border border-[var(--text-primary)]/10 bg-[var(--surface)] p-3.5"
         >
           <div className="space-y-1 min-w-0">
-            <p className="text-[11px] text-[#ABA397]">
+            <p className="text-[11px] text-[var(--text-muted)]">
               {locale === 'en' ? 'Line you can open with:' : 'ম্যাচ হলে এই প্রশ্নটা দিয়ে শুরু করতে পারো:'}
             </p>
-            <p className="text-sm font-medium text-[#F5F1EB] leading-relaxed">
+            <p className="text-sm font-medium text-[var(--text-primary)] leading-relaxed">
               “{previewIcebreaker}”
             </p>
           </div>
@@ -220,7 +220,7 @@ export const SoloWaitingGame: React.FC<SoloWaitingGameProps> = ({ locale }) => {
             type="button"
             onClick={() => setIceIdx((i) => (i + 1) % ICEBREAKER_POOL.length)}
             aria-label="আরেকটি কথা শুরুর প্রশ্ন দেখাও"
-            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#F5F1EB]/10 bg-[#24201C] text-[#ABA397] hover:text-[#F5F1EB] cursor-pointer"
+            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
           </button>

@@ -143,22 +143,43 @@ export async function createAppServer() {
 
   // Strict security headers across HTML, static assets, and API responses.
   app.use((req, res, next) => {
+    const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    const hostname = rawHost.split(':')[0];
+    const isAiStudioPreview =
+      !config.isProduction ||
+      hostname.endsWith('.run.app') ||
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1';
+
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    if (!isAiStudioPreview) {
+      // Full clickjacking & cross-origin isolation on standalone production domains (Render / custom domain)
+      res.setHeader('X-Frame-Options', 'DENY');
+      res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+      res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    } else {
+      // Allow same-site assets & framing inside AI Studio preview iframe (prevents "refused to connect")
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    }
     res.setHeader(
       'Permissions-Policy',
       'camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()',
     );
+
+    const frameAncestors = isAiStudioPreview
+      ? "frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com https://*.run.app"
+      : "frame-ancestors 'none'";
 
     const baseCsp = config.isProduction
       ? [
           "default-src 'self'",
           "base-uri 'self'",
           "form-action 'self'",
-          "frame-ancestors 'none'",
+          frameAncestors,
           "object-src 'none'",
           "script-src 'self'",
           "style-src 'self' https://fonts.googleapis.com",
@@ -176,7 +197,7 @@ export async function createAppServer() {
           "default-src 'self'",
           "base-uri 'self'",
           "form-action 'self'",
-          "frame-ancestors 'none'",
+          frameAncestors,
           "object-src 'none'",
           "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",

@@ -8,20 +8,29 @@
 
 :root {
   color-scheme: dark;
-  /* Warm Dark colour identity */
-  --bg: #12100e;
-  --surface: #1b1815;
-  --surface-elevated: #24201c;
-  --accent-connection: #f5b544;
-  --accent-connection-hover: #f8c464;
-  --accent-connection-soft: rgba(245, 181, 68, 0.14);
-  --text-primary: #f5f1eb;
-  --text-muted: #aba397;
-  --bubble-own: #352712;
-  --bubble-own-border: rgba(245, 181, 68, 0.34);
-  --bubble-stranger: #24201c;
+  /* Midnight Indigo colour identity */
+  --bg: #0b0e1a;
+  --bg-deep: #080a14;
+  --surface: #131829;
+  --surface-elevated: #1b2238;
+  --surface-night: #171c33;
+  --surface-overlay: #0f1324;
+  --accent-connection: #7c8cff;
+  --accent-connection-hover: #9aa6ff;
+  --accent-connection-active: #6878ef;
+  --accent-connection-soft: rgba(124, 140, 255, 0.14);
+  --accent-connection-border: rgba(124, 140, 255, 0.38);
+  --text-primary: #e8ecfa;
+  --text-secondary: #b4bdd4;
+  --text-muted: #8e99b5;
+  --text-on-accent: #0b0e1a;
+  --bubble-own: #1e2547;
+  --bubble-own-border: rgba(124, 140, 255, 0.38);
+  --bubble-stranger: #1a2033;
   --danger: #e5484d;
-  --border-hairline: rgba(245, 241, 235, 0.09);
+  --danger-hover: #d63e43;
+  --border-subtle: #262e48;
+  --border-hairline: rgba(232, 236, 250, 0.1);
 
   /* Legacy aliases kept for compatibility */
   --bg-oled: var(--bg);
@@ -54,7 +63,7 @@ body {
   -webkit-touch-callout: none;
 }
 
-/* Subtle CSS-only ambient drifting dots / stars for the landing canvas */
+/* Subtle CSS-only ambient drifting starfield for Midnight Indigo canvas */
 .ambient-stars {
   position: fixed;
   inset: 0;
@@ -62,8 +71,8 @@ body {
   overflow: hidden;
   z-index: 0;
   background-image:
-    radial-gradient(circle at 18% 22%, rgba(245, 181, 68, 0.07) 0%, transparent 38%),
-    radial-gradient(circle at 82% 72%, rgba(245, 181, 68, 0.05) 0%, transparent 42%);
+    radial-gradient(circle at 18% 22%, rgba(124, 140, 255, 0.09) 0%, transparent 40%),
+    radial-gradient(circle at 82% 72%, rgba(124, 140, 255, 0.06) 0%, transparent 44%);
 }
 
 .ambient-stars::before,
@@ -77,22 +86,22 @@ body {
 
 .ambient-stars::before {
   background-image:
-    radial-gradient(1.5px 1.5px at 24px 36px, rgba(245, 181, 68, 0.45), transparent),
-    radial-gradient(1px 1px at 90px 120px, rgba(245, 241, 235, 0.25), transparent),
-    radial-gradient(1.5px 1.5px at 170px 60px, rgba(245, 181, 68, 0.35), transparent),
-    radial-gradient(1px 1px at 220px 190px, rgba(245, 241, 235, 0.2), transparent);
+    radial-gradient(1.5px 1.5px at 24px 36px, rgba(124, 140, 255, 0.5), transparent),
+    radial-gradient(1px 1px at 90px 120px, rgba(232, 236, 250, 0.3), transparent),
+    radial-gradient(1.5px 1.5px at 170px 60px, rgba(154, 166, 255, 0.38), transparent),
+    radial-gradient(1px 1px at 220px 190px, rgba(232, 236, 250, 0.22), transparent);
   background-size: 260px 240px;
-  opacity: 0.7;
+  opacity: 0.72;
   animation: ambientDriftSlow 46s linear infinite;
 }
 
 .ambient-stars::after {
   background-image:
-    radial-gradient(1.2px 1.2px at 48px 80px, rgba(245, 241, 235, 0.22), transparent),
-    radial-gradient(1.8px 1.8px at 140px 160px, rgba(245, 181, 68, 0.3), transparent),
-    radial-gradient(1px 1px at 210px 40px, rgba(245, 241, 235, 0.18), transparent);
+    radial-gradient(1.2px 1.2px at 48px 80px, rgba(232, 236, 250, 0.26), transparent),
+    radial-gradient(1.8px 1.8px at 140px 160px, rgba(124, 140, 255, 0.34), transparent),
+    radial-gradient(1px 1px at 210px 40px, rgba(232, 236, 250, 0.2), transparent);
   background-size: 310px 290px;
-  opacity: 0.55;
+  opacity: 0.58;
   animation: ambientDriftReverse 64s linear infinite;
 }
 
@@ -151,20 +160,19 @@ body {
 }
 
 [data-theme-intensity="calm"] {
-  --accent-connection: #d8a657;
-  --accent-connection-hover: #e5b76e;
-  --bg: #141210;
+  --accent-connection: #6e7de3;
+  --accent-connection-hover: #8996ed;
+  --bg: #0e1220;
 }
 
 [data-theme-intensity="vivid"] {
-  --accent-connection: #ffbc3b;
-  --accent-connection-hover: #ffcb66;
-  --bg: #0f0d0b;
+  --accent-connection: #8f9eff;
+  --accent-connection-hover: #acb7ff;
+  --bg: #070912;
 }
 
 .night-adda-root {
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(245, 181, 68, 0.09) 0%, transparent 45%),
-    radial-gradient(circle at 10% 80%, rgba(245, 181, 68, 0.05) 0%, transparent 40%);
+    radial-gradient(circle at 50% 0%, rgba(124, 140, 255, 0.12) 0%, transparent 48%),
+    radial-gradient(circle at 10% 80%, rgba(124, 140, 255, 0.06) 0%, transparent 42%);
 }
-

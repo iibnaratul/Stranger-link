@@ -99,7 +99,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
     <div
       role="region"
       aria-label="Live Call Controls"
-      className="rounded-2xl border border-white/15 bg-[#101115] p-4 space-y-4"
+      className="rounded-2xl border border-white/15 bg-[var(--surface)] p-4 space-y-4"
     >
       <audio ref={remoteAudioRef} autoPlay playsInline muted={!speakerLoud} className="hidden" />
 
@@ -109,7 +109,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
             <p className="text-sm font-semibold text-white">
               Incoming {call.mode === 'video' ? 'Video' : 'Voice'} Call
             </p>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-[var(--text-muted)]">
               Protected by WebRTC DTLS-SRTP transport encryption
             </p>
           </div>
@@ -140,7 +140,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
             <p className="text-sm font-semibold text-white">
               Calling stranger ({call.mode})...
             </p>
-            <p className="text-xs text-zinc-400">Waiting for peer to accept media call</p>
+            <p className="text-xs text-[var(--text-muted)]">Waiting for peer to accept media call</p>
           </div>
           <button
             type="button"
@@ -156,19 +156,19 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
       {call.status === 'active' && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 text-zinc-200">
+            <div className="flex items-center gap-2 text-[var(--text-primary)]">
               <span className="font-semibold">
                 {call.mode === 'video' ? 'Live Video Call' : 'Live Voice Call'}
               </span>
               <span aria-hidden="true">·</span>
-              <span className="font-mono-tabular text-violet-300">{formatDuration(elapsedSec)}</span>
+              <span className="font-mono-tabular text-[var(--accent-connection-hover)]">{formatDuration(elapsedSec)}</span>
               <span aria-hidden="true">·</span>
-              <span className="text-zinc-400">
+              <span className="text-[var(--text-muted)]">
                 Quality: {quality.tier}
                 {quality.rttMs !== null ? ` (${quality.rttMs}ms)` : ''}
               </span>
             </div>
-            <span className="text-[11px] text-zinc-400">DTLS-SRTP Encrypted</span>
+            <span className="text-[11px] text-[var(--text-muted)]">DTLS-SRTP Encrypted</span>
           </div>
 
           {(quality.tier === 'poor' ||
@@ -177,7 +177,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
             networkHealth?.status === 'DISCONNECTED') && (
             <div
               role="status"
-              className="rounded-lg border border-orange-500/35 bg-orange-500/10 px-3 py-1.5 text-[11px] text-orange-200"
+              className="rounded-lg border border-[var(--danger)]/35 bg-[var(--danger)]/10 px-3 py-1.5 text-[11px] text-[var(--text-primary)]"
             >
               Weak or unstable network detected. Audio/video quality may degrade — switching to
               audio-only or enabling Low-Bandwidth Mode can help stabilize the call.
@@ -193,7 +193,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
                   playsInline
                   className="h-full w-full object-cover"
                 />
-                <span className="absolute bottom-2 left-2 rounded-md bg-black/70 px-2 py-0.5 text-[11px] text-zinc-200">
+                <span className="absolute bottom-2 left-2 rounded-md bg-black/70 px-2 py-0.5 text-[11px] text-[var(--text-primary)]">
                   Stranger
                 </span>
               </div>
@@ -205,7 +205,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
                   playsInline
                   className="h-full w-full object-cover"
                 />
-                <span className="absolute bottom-2 left-2 rounded-md bg-black/70 px-2 py-0.5 text-[11px] text-zinc-200">
+                <span className="absolute bottom-2 left-2 rounded-md bg-black/70 px-2 py-0.5 text-[11px] text-[var(--text-primary)]">
                   You {call.cameraOff ? '(Camera Off)' : ''}
                 </span>
               </div>
@@ -218,8 +218,8 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
               onClick={onToggleMute}
               className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-medium min-h-[44px] ${
                 call.muted
-                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
-                  : 'border-white/15 bg-[#17181f] text-white'
+                  ? 'border-[var(--accent-connection)]/40 bg-[var(--accent-connection)]/15 text-[var(--text-primary)]'
+                  : 'border-white/15 bg-[var(--surface-elevated)] text-white'
               }`}
             >
               {call.muted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -229,7 +229,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
             <button
               type="button"
               onClick={() => setSpeakerLoud((s) => !s)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#17181f] px-3.5 py-2 text-xs font-medium text-white min-h-[44px]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[var(--surface-elevated)] px-3.5 py-2 text-xs font-medium text-white min-h-[44px]"
             >
               <Volume2 className="h-4 w-4" />
               {speakerLoud ? 'Speaker On' : 'Speaker Muted'}
@@ -240,7 +240,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
                 <button
                   type="button"
                   onClick={onToggleCamera}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#17181f] px-3.5 py-2 text-xs font-medium text-white min-h-[44px]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[var(--surface-elevated)] px-3.5 py-2 text-xs font-medium text-white min-h-[44px]"
                 >
                   {call.cameraOff ? <VideoOff className="h-4 w-4" /> : <Video className="h-4 w-4" />}
                   {call.cameraOff ? 'Camera On' : 'Camera Off'}
@@ -248,7 +248,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
                 <button
                   type="button"
                   onClick={onSwitchCamera}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#17181f] px-3.5 py-2 text-xs font-medium text-white min-h-[44px]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[var(--surface-elevated)] px-3.5 py-2 text-xs font-medium text-white min-h-[44px]"
                 >
                   <RefreshCw className="h-4 w-4" />
                   Flip Cam
@@ -257,7 +257,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
                   <button
                     type="button"
                     onClick={() => void togglePiP()}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#17181f] px-3.5 py-2 text-xs font-medium text-white min-h-[44px]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[var(--surface-elevated)] px-3.5 py-2 text-xs font-medium text-white min-h-[44px]"
                   >
                     <PictureInPicture2 className="h-4 w-4" />
                     PiP

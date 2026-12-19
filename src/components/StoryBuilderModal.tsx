@@ -74,15 +74,15 @@ export const StoryBuilderModal: React.FC<StoryBuilderModalProps> = ({
       data-testid="story-builder-modal"
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4 backdrop-blur-sm"
     >
-      <div className="w-full max-w-lg rounded-t-3xl sm:rounded-2xl border border-[#F5F1EB]/12 bg-[#1B1815] p-5 space-y-4 max-h-[88vh] flex flex-col">
-        <div className="flex items-center justify-between gap-3 border-b border-[#F5F1EB]/10 pb-3 shrink-0">
+      <div className="w-full max-w-lg rounded-t-3xl sm:rounded-2xl border border-[var(--text-primary)]/12 bg-[var(--surface)] p-5 space-y-4 max-h-[88vh] flex flex-col">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--text-primary)]/10 pb-3 shrink-0">
           <div className="min-w-0">
-            <h2 className="font-display text-base font-semibold text-[#F5F1EB] flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-[#F5B544] shrink-0" aria-hidden="true" />
+            <h2 className="font-display text-base font-semibold text-[var(--text-primary)] flex items-center gap-2">
+              <BookOpen className="h-4 w-4 text-[var(--accent-connection)] shrink-0" aria-hidden="true" />
               <span>গল্প বানানো</span>
-              <span className="text-xs font-normal text-[#ABA397]">· Story Builder</span>
+              <span className="text-xs font-normal text-[var(--text-muted)]">· Story Builder</span>
             </h2>
-            <p className="text-[11px] text-[#ABA397] mt-0.5">
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
               {isMyTurn
                 ? locale === 'en'
                   ? 'Your turn — add one line (max 140 chars)'
@@ -96,7 +96,7 @@ export const StoryBuilderModal: React.FC<StoryBuilderModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="গল্প বানানো বন্ধ করো"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-[#ABA397] hover:bg-[#24201C] hover:text-[#F5F1EB] cursor-pointer"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -107,8 +107,8 @@ export const StoryBuilderModal: React.FC<StoryBuilderModalProps> = ({
           data-testid="story-turn-indicator"
           className={`flex items-center justify-between rounded-xl px-3.5 py-2 text-xs font-medium shrink-0 ${
             isMyTurn
-              ? 'border border-[#F5B544]/40 bg-[#F5B544]/12 text-[#F5B544]'
-              : 'border border-[#F5F1EB]/10 bg-[#24201C] text-[#ABA397]'
+              ? 'border border-[var(--accent-connection)]/40 bg-[var(--accent-connection)]/12 text-[var(--accent-connection)]'
+              : 'border border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] text-[var(--text-muted)]'
           }`}
         >
           <span>{isMyTurn ? '● তোমার পালা (Your turn)' : '○ অপরজনের পালা (Peer’s turn)'}</span>
@@ -128,8 +128,8 @@ export const StoryBuilderModal: React.FC<StoryBuilderModalProps> = ({
                 <div
                   className={`max-w-[88%] rounded-2xl border px-3.5 py-2.5 text-sm leading-relaxed ${
                     isSelf
-                      ? 'border-[#F5B544]/35 bg-[#352712] text-[#F5F1EB]'
-                      : 'border-[#F5F1EB]/10 bg-[#24201C] text-[#F5F1EB]'
+                      ? 'border-[var(--bubble-own-border)] bg-[var(--bubble-own)] text-[var(--text-primary)]'
+                      : 'border-[var(--text-primary)]/10 bg-[var(--bubble-stranger)] text-[var(--text-primary)]'
                   }`}
                 >
                   {entry.text}
@@ -140,12 +140,12 @@ export const StoryBuilderModal: React.FC<StoryBuilderModalProps> = ({
         </div>
 
         {/* Composer */}
-        <form onSubmit={handleSubmit} className="space-y-2 shrink-0 border-t border-[#F5F1EB]/8 pt-3">
-          <div className="flex items-center justify-between text-[11px] text-[#ABA397]">
+        <form onSubmit={handleSubmit} className="space-y-2 shrink-0 border-t border-[var(--text-primary)]/8 pt-3">
+          <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
             <span>{locale === 'en' ? 'One line per turn' : 'প্রতি পালায় এক লাইন'}</span>
             <span
               data-testid="story-char-counter"
-              className={`font-mono-tabular ${remaining < 20 ? 'text-[#E5484D]' : 'text-[#ABA397]'}`}
+              className={`font-mono-tabular ${remaining < 20 ? 'text-[var(--danger)]' : 'text-[var(--text-muted)]'}`}
             >
               {draft.length}/{STORY_LINE_MAX_LEN}
             </span>
@@ -168,14 +168,14 @@ export const StoryBuilderModal: React.FC<StoryBuilderModalProps> = ({
                     : 'অপরজনের পালার অপেক্ষা…'
               }
               aria-label="গল্পের পরের লাইন লেখো"
-              className="flex-1 min-w-0 rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-3.5 py-3 text-sm text-[#F5F1EB] placeholder:text-[#787066] min-h-[48px] disabled:opacity-50"
+              className="flex-1 min-w-0 rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3.5 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] min-h-[48px] disabled:opacity-50"
             />
             <button
               type="submit"
               data-testid="story-submit-btn"
               disabled={!isMyTurn || !draft.trim()}
               aria-label="গল্পের লাইন পাঠাও"
-              className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-xl bg-[#F5B544] px-4 text-xs font-semibold text-[#12100E] hover:bg-[#F8C464] disabled:opacity-40 cursor-pointer"
+              className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--accent-connection)] px-4 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-connection-hover)] disabled:opacity-40 cursor-pointer"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">{locale === 'en' ? 'Add' : 'যোগ করো'}</span>
@@ -184,7 +184,7 @@ export const StoryBuilderModal: React.FC<StoryBuilderModalProps> = ({
         </form>
 
         {exportNote && (
-          <p role="status" data-testid="story-export-note" className="text-xs text-[#F5B544]">
+          <p role="status" data-testid="story-export-note" className="text-xs text-[var(--accent-connection)]">
             {exportNote}
           </p>
         )}
@@ -195,7 +195,7 @@ export const StoryBuilderModal: React.FC<StoryBuilderModalProps> = ({
             type="button"
             onClick={handleReset}
             aria-label="নতুন গল্প শুরু করো"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-3.5 py-2.5 text-xs font-medium text-[#ABA397] hover:text-[#F5F1EB] min-h-[48px] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3.5 py-2.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] min-h-[48px] cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{locale === 'en' ? 'New story' : 'নতুন গল্প'}</span>
@@ -206,7 +206,7 @@ export const StoryBuilderModal: React.FC<StoryBuilderModalProps> = ({
             onClick={handleExport}
             disabled={lines.length === 0}
             aria-label="গল্পটি ছবি হিসেবে ডাউনলোড করো"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5B544]/40 bg-[#F5B544]/15 px-4 py-2.5 text-xs font-semibold text-[#F5B544] hover:bg-[#F5B544]/25 disabled:opacity-40 min-h-[48px] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent-connection)]/40 bg-[var(--accent-connection)]/15 px-4 py-2.5 text-xs font-semibold text-[var(--accent-connection)] hover:bg-[var(--accent-connection)]/25 disabled:opacity-40 min-h-[48px] cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{locale === 'en' ? 'Export Card (PNG)' : 'ছবি কার্ড ডাউনলোড'}</span>

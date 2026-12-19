@@ -68,12 +68,12 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.fillStyle = '#09090d';
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg-deep').trim() || '#080a14';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.lineCap = 'round';
     ctx.lineWidth = 3;
     for (const s of gameState.guessDrawing.strokes) {
-      ctx.strokeStyle = s.color || '#8b5cf6';
+      ctx.strokeStyle = s.color || getComputedStyle(document.documentElement).getPropertyValue('--accent-connection').trim() || '#7c8cff';
       ctx.beginPath();
       ctx.moveTo(s.x1, s.y1);
       ctx.lineTo(s.x2, s.y2);
@@ -103,7 +103,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
       y1: drawingRef.current.y,
       x2: pt.x,
       y2: pt.y,
-      color: '#a78bfa',
+      color: getComputedStyle(document.documentElement).getPropertyValue('--accent-connection').trim() || '#7c8cff',
     });
     drawingRef.current.x = pt.x;
     drawingRef.current.y = pt.y;
@@ -149,7 +149,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
   return (
     <section
       aria-label="Conversation Games and Tools"
-      className="rounded-2xl border border-white/10 bg-[#101115] p-4 sm:p-5 space-y-4"
+      className="rounded-2xl border border-white/10 bg-[var(--surface)] p-4 sm:p-5 space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
         <div className="flex items-center gap-1.5">
@@ -157,7 +157,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
             type="button"
             onClick={() => setTab('games')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium min-h-[40px] ${
-              tab === 'games' ? 'bg-violet-600 text-white' : 'bg-[#17181f] text-zinc-300'
+              tab === 'games' ? 'bg-[var(--accent-connection)] text-[var(--text-on-accent)]' : 'bg-[var(--surface-elevated)] text-[var(--text-secondary)]'
             }`}
           >
             <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -167,7 +167,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
             type="button"
             onClick={() => setTab('assistant')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium min-h-[40px] ${
-              tab === 'assistant' ? 'bg-violet-600 text-white' : 'bg-[#17181f] text-zinc-300'
+              tab === 'assistant' ? 'bg-[var(--accent-connection)] text-[var(--text-on-accent)]' : 'bg-[var(--surface-elevated)] text-[var(--text-secondary)]'
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -177,7 +177,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
             type="button"
             onClick={() => setTab('language')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium min-h-[40px] ${
-              tab === 'language' ? 'bg-violet-600 text-white' : 'bg-[#17181f] text-zinc-300'
+              tab === 'language' ? 'bg-[var(--accent-connection)] text-[var(--text-on-accent)]' : 'bg-[var(--surface-elevated)] text-[var(--text-secondary)]'
             }`}
           >
             <Languages className="h-3.5 w-3.5" aria-hidden="true" />
@@ -189,7 +189,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Close games and tools drawer"
-          className="flex h-10 w-10 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white"
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-white/10 hover:text-white"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -206,7 +206,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                 className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium min-h-[36px] ${
                   gameState.activeGame === g.id
                     ? 'border-blue-500 bg-blue-500/20 text-white'
-                    : 'border-white/10 bg-[#17181f] text-zinc-300 hover:text-white'
+                    : 'border-white/10 bg-[var(--surface-elevated)] text-[var(--text-secondary)] hover:text-white'
                 }`}
               >
                 {g.title}
@@ -215,13 +215,13 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
           </div>
 
           {!gameState.activeGame && (
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-[var(--text-muted)]">
               Pick any mini-game above—updates synchronize encrypted over your live peer connection.
             </p>
           )}
 
           {gameState.activeGame === 'would_you_rather' && (
-            <div className="space-y-3 rounded-xl border border-white/10 bg-[#17181f] p-4">
+            <div className="space-y-3 rounded-xl border border-white/10 bg-[var(--surface-elevated)] p-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-white">Would You Rather</h3>
                 <button
@@ -231,7 +231,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                       promptIndex: gameState.wouldYouRather.promptIndex + 1,
                     })
                   }
-                  className="text-xs text-violet-400 hover:underline"
+                  className="text-xs text-[var(--accent-connection)] hover:underline"
                 >
                   Next Prompt
                 </button>
@@ -247,8 +247,8 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                       onClick={() => onGameAction('would_you_rather', 'vote', { choice })}
                       className={`rounded-xl border p-3 text-left text-xs transition-colors min-h-[48px] ${
                         picked
-                          ? 'border-violet-500 bg-violet-500/20 text-white'
-                          : 'border-white/10 bg-[#101115] text-zinc-200 hover:border-white/25'
+                          ? 'border-[var(--accent-connection)] bg-[var(--accent-connection)]/20 text-[var(--text-primary)]'
+                          : 'border-white/10 bg-[var(--surface)] text-[var(--text-primary)] hover:border-white/25'
                       }`}
                     >
                       <span className="block font-medium">{currentWyr[choice]}</span>
@@ -263,15 +263,15 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
           )}
 
           {gameState.activeGame === 'truth_or_dare' && (
-            <div className="space-y-3 rounded-xl border border-white/10 bg-[#17181f] p-4">
+            <div className="space-y-3 rounded-xl border border-white/10 bg-[var(--surface-elevated)] p-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-white">Safe Truth or Dare</h3>
-                <span className="text-xs text-zinc-400">
+                <span className="text-xs text-[var(--text-muted)]">
                   Turn: {gameState.truthOrDare.turn === 'self' ? 'Your turn' : 'Stranger turn'}
                 </span>
               </div>
               {gameState.truthOrDare.prompt && (
-                <p className="rounded-lg bg-[#101115] p-3 text-xs text-zinc-100">
+                <p className="rounded-lg bg-[var(--surface)] p-3 text-xs text-[var(--text-primary)]">
                   <strong>{gameState.truthOrDare.currentType?.toUpperCase()}:</strong>{' '}
                   {gameState.truthOrDare.prompt}
                 </p>
@@ -286,7 +286,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                       ];
                     onGameAction('truth_or_dare', 'pick', { kind: 'truth', prompt: p });
                   }}
-                  className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white min-h-[40px]"
+                  className="rounded-xl bg-[var(--accent-connection)] px-4 py-2 text-xs font-semibold text-[var(--text-on-accent)] min-h-[40px]"
                 >
                   Draw Truth
                 </button>
@@ -308,10 +308,10 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
           )}
 
           {gameState.activeGame === 'twenty_questions' && (
-            <div className="space-y-3 rounded-xl border border-white/10 bg-[#17181f] p-4">
+            <div className="space-y-3 rounded-xl border border-white/10 bg-[var(--surface-elevated)] p-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-white">20 Questions</h3>
-                <span className="font-mono-tabular text-xs text-zinc-400">
+                <span className="font-mono-tabular text-xs text-[var(--text-muted)]">
                   {gameState.twentyQuestions.questionsUsed}/20 used
                 </span>
               </div>
@@ -322,7 +322,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                     value={secretInput}
                     onChange={(e) => setSecretInput(e.target.value)}
                     placeholder="Set secret noun (e.g., Monsoon)..."
-                    className="flex-1 rounded-xl border border-white/15 bg-[#101115] px-3 py-2 text-xs text-white"
+                    className="flex-1 rounded-xl border border-white/15 bg-[var(--surface)] px-3 py-2 text-xs text-white"
                   />
                   <button
                     type="button"
@@ -331,7 +331,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                       onGameAction('twenty_questions', 'start_secret', { secretWord: secretInput.trim() });
                       setSecretInput('');
                     }}
-                    className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white"
+                    className="rounded-xl bg-[var(--accent-connection)] px-4 py-2 text-xs font-semibold text-[var(--text-on-accent)]"
                   >
                     Start Round
                   </button>
@@ -339,7 +339,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
               )}
 
               {gameState.twentyQuestions.role === 'setter' && (
-                <p className="text-xs text-violet-300">
+                <p className="text-xs text-[var(--accent-connection-hover)]">
                   Your secret word: <strong>{gameState.twentyQuestions.secretWord}</strong>
                 </p>
               )}
@@ -348,9 +348,9 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                 {gameState.twentyQuestions.history.map((item, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between gap-2 rounded-lg bg-[#101115] px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-lg bg-[var(--surface)] px-3 py-2 text-xs"
                   >
-                    <span className="text-zinc-200">{item.q}</span>
+                    <span className="text-[var(--text-primary)]">{item.q}</span>
                     {item.answer ? (
                       <span className="font-semibold uppercase text-blue-300">{item.answer}</span>
                     ) : gameState.twentyQuestions.role === 'setter' ? (
@@ -362,14 +362,14 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                             onClick={() =>
                               onGameAction('twenty_questions', 'answer', { index: idx, answer: ans })
                             }
-                            className="rounded bg-white/10 px-2 py-0.5 text-[11px] text-white hover:bg-violet-600"
+                            className="rounded bg-white/10 px-2 py-0.5 text-[11px] text-white hover:bg-[var(--accent-connection)]"
                           >
                             {ans}
                           </button>
                         ))}
                       </div>
                     ) : (
-                      <span className="text-zinc-500">pending</span>
+                      <span className="text-[var(--text-muted)]">pending</span>
                     )}
                   </div>
                 ))}
@@ -387,7 +387,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                       value={questionInput}
                       onChange={(e) => setQuestionInput(e.target.value)}
                       placeholder="Ask yes/no question..."
-                      className="flex-1 rounded-xl border border-white/15 bg-[#101115] px-3 py-2 text-xs text-white"
+                      className="flex-1 rounded-xl border border-white/15 bg-[var(--surface)] px-3 py-2 text-xs text-white"
                     />
                     <button
                       type="button"
@@ -396,7 +396,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                         onGameAction('twenty_questions', 'ask', { question: questionInput.trim() });
                         setQuestionInput('');
                       }}
-                      className="rounded-xl bg-violet-600 px-3 py-2 text-xs font-semibold text-white"
+                      className="rounded-xl bg-[var(--accent-connection)] px-3 py-2 text-xs font-semibold text-[var(--text-on-accent)]"
                     >
                       Ask
                     </button>
@@ -407,7 +407,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                       value={guessInput}
                       onChange={(e) => setGuessInput(e.target.value)}
                       placeholder="Guess secret word..."
-                      className="flex-1 rounded-xl border border-white/15 bg-[#101115] px-3 py-2 text-xs text-white"
+                      className="flex-1 rounded-xl border border-white/15 bg-[var(--surface)] px-3 py-2 text-xs text-white"
                     />
                     <button
                       type="button"
@@ -427,10 +427,10 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
           )}
 
           {gameState.activeGame === 'word_association' && (
-            <div className="space-y-3 rounded-xl border border-white/10 bg-[#17181f] p-4">
+            <div className="space-y-3 rounded-xl border border-white/10 bg-[var(--surface-elevated)] p-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-white">Word Association</h3>
-                <span className="text-xs text-zinc-400">
+                <span className="text-xs text-[var(--text-muted)]">
                   Next: {gameState.wordAssociation.nextTurn === 'self' ? 'You' : 'Stranger'}
                 </span>
               </div>
@@ -440,7 +440,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                     key={idx}
                     className={`rounded-lg px-2.5 py-1 text-xs ${
                       entry.by === 'self'
-                        ? 'bg-violet-500/20 text-violet-200'
+                        ? 'bg-[var(--accent-connection)]/20 text-[var(--text-primary)]'
                         : 'bg-blue-500/20 text-blue-200'
                     }`}
                   >
@@ -462,11 +462,11 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                   value={wordInput}
                   onChange={(e) => setWordInput(e.target.value)}
                   placeholder="Next associated word..."
-                  className="flex-1 rounded-xl border border-white/15 bg-[#101115] px-3 py-2 text-xs text-white min-h-[40px]"
+                  className="flex-1 rounded-xl border border-white/15 bg-[var(--surface)] px-3 py-2 text-xs text-white min-h-[40px]"
                 />
                 <button
                   type="submit"
-                  className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white min-h-[40px]"
+                  className="rounded-xl bg-[var(--accent-connection)] px-4 py-2 text-xs font-semibold text-[var(--text-on-accent)] min-h-[40px]"
                 >
                   Send Word
                 </button>
@@ -475,25 +475,25 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
           )}
 
           {gameState.activeGame === 'guess_drawing' && (
-            <div className="space-y-3 rounded-xl border border-white/10 bg-[#17181f] p-4">
+            <div className="space-y-3 rounded-xl border border-white/10 bg-[var(--surface-elevated)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-white">Guess the Drawing</h3>
                 <div className="flex items-center gap-2">
                   {gameState.guessDrawing.drawer === 'self' ? (
                     <>
-                      <span className="text-xs text-violet-300">
+                      <span className="text-xs text-[var(--accent-connection-hover)]">
                         Draw: <strong>{gameState.guessDrawing.promptWord}</strong>
                       </span>
                       <button
                         type="button"
                         onClick={() => onGameAction('guess_drawing', 'clear_canvas', {})}
-                        className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-xs text-zinc-200"
+                        className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-xs text-[var(--text-primary)]"
                       >
                         <Trash2 className="h-3 w-3" /> Clear
                       </button>
                     </>
                   ) : (
-                    <span className="text-xs text-zinc-400">Stranger is drawing...</span>
+                    <span className="text-xs text-[var(--text-muted)]">Stranger is drawing...</span>
                   )}
                 </div>
               </div>
@@ -506,7 +506,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
                 onPointerLeave={handlePointerUp}
-                className="w-full rounded-xl border border-white/10 touch-none cursor-crosshair bg-[#09090d]"
+                className="w-full rounded-xl border border-white/10 touch-none cursor-crosshair bg-[var(--bg-deep)]"
               />
 
               <div className="flex flex-wrap gap-2">
@@ -515,7 +515,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                   value={drawPromptInput}
                   onChange={(e) => setDrawPromptInput(e.target.value)}
                   placeholder="Word to draw..."
-                  className="w-32 rounded-xl border border-white/15 bg-[#101115] px-2.5 py-1.5 text-xs text-white"
+                  className="w-32 rounded-xl border border-white/15 bg-[var(--surface)] px-2.5 py-1.5 text-xs text-white"
                 />
                 <button
                   type="button"
@@ -524,7 +524,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                       promptWord: drawPromptInput.trim() || 'Lantern',
                     })
                   }
-                  className="rounded-xl border border-white/15 px-3 py-1.5 text-xs text-zinc-200 hover:bg-white/5"
+                  className="rounded-xl border border-white/15 px-3 py-1.5 text-xs text-[var(--text-primary)] hover:bg-white/5"
                 >
                   Take Drawing Turn
                 </button>
@@ -533,7 +533,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                   value={drawGuessInput}
                   onChange={(e) => setDrawGuessInput(e.target.value)}
                   placeholder="Type your guess..."
-                  className="flex-1 rounded-xl border border-white/15 bg-[#101115] px-2.5 py-1.5 text-xs text-white"
+                  className="flex-1 rounded-xl border border-white/15 bg-[var(--surface)] px-2.5 py-1.5 text-xs text-white"
                 />
                 <button
                   type="button"
@@ -551,7 +551,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                 </button>
               </div>
               {gameState.guessDrawing.guesses.length > 0 && (
-                <div className="text-xs text-zinc-300 space-y-1">
+                <div className="text-xs text-[var(--text-secondary)] space-y-1">
                   {gameState.guessDrawing.guesses.slice(-4).map((g, idx) => (
                     <p key={idx}>
                       {g.by === 'self' ? 'You' : 'Stranger'} guessed: <strong>{g.text}</strong>
@@ -563,7 +563,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
           )}
 
           {gameState.activeGame === 'two_truths_lie' && (
-            <div className="space-y-3 rounded-xl border border-white/10 bg-[#17181f] p-4">
+            <div className="space-y-3 rounded-xl border border-white/10 bg-[var(--surface-elevated)] p-4">
               <h3 className="text-sm font-semibold text-white">Two Truths and a Lie</h3>
               <div className="space-y-2">
                 {ttlStatements.map((val, idx) => (
@@ -584,7 +584,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                         setTtlStatements(copy);
                       }}
                       placeholder={`Statement ${idx + 1}${ttlLieIdx === idx ? ' (Your Lie)' : ' (Truth)'}`}
-                      className="flex-1 rounded-xl border border-white/15 bg-[#101115] px-3 py-1.5 text-xs text-white"
+                      className="flex-1 rounded-xl border border-white/15 bg-[var(--surface)] px-3 py-1.5 text-xs text-white"
                     />
                   </div>
                 ))}
@@ -597,7 +597,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                         statements: ttlStatements,
                       });
                     }}
-                    className="rounded-xl bg-violet-600 px-3.5 py-2 text-xs font-semibold text-white"
+                    className="rounded-xl bg-[var(--accent-connection)] px-3.5 py-2 text-xs font-semibold text-[var(--text-on-accent)]"
                   >
                     Send 3 Statements
                   </button>
@@ -606,7 +606,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                     onClick={() =>
                       onGameAction('two_truths_lie', 'reveal_lie', { lieIndex: ttlLieIdx })
                     }
-                    className="rounded-xl border border-white/15 px-3.5 py-2 text-xs text-zinc-200"
+                    className="rounded-xl border border-white/15 px-3.5 py-2 text-xs text-[var(--text-primary)]"
                   >
                     Reveal My Lie
                   </button>
@@ -614,7 +614,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
               </div>
               {gameState.twoTruthsLie.peerStatements.length > 0 && (
                 <div className="space-y-1.5 border-t border-white/10 pt-3">
-                  <p className="text-xs text-zinc-400">Tap which of the stranger’s statements is the lie:</p>
+                  <p className="text-xs text-[var(--text-muted)]">Tap which of the stranger’s statements is the lie:</p>
                   {gameState.twoTruthsLie.peerStatements.map((st, idx) => (
                     <button
                       key={idx}
@@ -625,7 +625,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                           ? 'border-emerald-500 bg-emerald-500/15 text-emerald-200'
                           : gameState.twoTruthsLie.peerLieGuess === idx
                             ? 'border-blue-500 bg-blue-500/15 text-white'
-                            : 'border-white/10 bg-[#101115] text-zinc-200'
+                            : 'border-white/10 bg-[var(--surface)] text-[var(--text-primary)]'
                       }`}
                     >
                       {idx + 1}. {st}
@@ -637,17 +637,17 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
           )}
 
           {gameState.activeGame === 'collaborative_story' && (
-            <div className="space-y-3 rounded-xl border border-white/10 bg-[#17181f] p-4">
+            <div className="space-y-3 rounded-xl border border-white/10 bg-[var(--surface-elevated)] p-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-white">Collaborative Storytelling</h3>
-                <span className="text-xs text-zinc-400">
+                <span className="text-xs text-[var(--text-muted)]">
                   Lines: {gameState.story.lines.length}
                 </span>
               </div>
-              <div className="max-h-36 overflow-y-auto space-y-1.5 text-xs text-zinc-200">
+              <div className="max-h-36 overflow-y-auto space-y-1.5 text-xs text-[var(--text-primary)]">
                 {gameState.story.lines.map((l, idx) => (
                   <p key={idx} className="leading-relaxed">
-                    <span className="text-zinc-500">{l.by === 'self' ? 'You: ' : 'Stranger: '}</span>
+                    <span className="text-[var(--text-muted)]">{l.by === 'self' ? 'You: ' : 'Stranger: '}</span>
                     {l.text}
                   </p>
                 ))}
@@ -666,11 +666,11 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                   value={storyInput}
                   onChange={(e) => setStoryInput(e.target.value)}
                   placeholder="Add the next sentence..."
-                  className="flex-1 rounded-xl border border-white/15 bg-[#101115] px-3 py-2 text-xs text-white"
+                  className="flex-1 rounded-xl border border-white/15 bg-[var(--surface)] px-3 py-2 text-xs text-white"
                 />
                 <button
                   type="submit"
-                  className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white"
+                  className="rounded-xl bg-[var(--accent-connection)] px-4 py-2 text-xs font-semibold text-[var(--text-on-accent)]"
                 >
                   Append
                 </button>
@@ -682,8 +682,8 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
 
       {tab === 'assistant' && (
         <div className="space-y-3">
-          <div className="rounded-xl border border-white/10 bg-[#17181f] p-3">
-            <p className="text-[11px] font-medium text-violet-300">Daily Conversation Theme</p>
+          <div className="rounded-xl border border-white/10 bg-[var(--surface-elevated)] p-3">
+            <p className="text-[11px] font-medium text-[var(--accent-connection-hover)]">Daily Conversation Theme</p>
             <p className="text-xs text-white mt-0.5">{getDailyTheme()}</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -695,14 +695,14 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
               { label: 'বাংলা ও Banglish', list: BANGLA_ICEBREAKERS },
               { label: 'Random Topics', list: RANDOM_TOPICS },
             ].map((group) => (
-              <div key={group.label} className="rounded-xl border border-white/10 bg-[#17181f] p-3 space-y-2">
-                <p className="text-xs font-semibold text-zinc-200">{group.label}</p>
+              <div key={group.label} className="rounded-xl border border-white/10 bg-[var(--surface-elevated)] p-3 space-y-2">
+                <p className="text-xs font-semibold text-[var(--text-primary)]">{group.label}</p>
                 {group.list.slice(0, 2).map((q, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => onInsertPrompt(q)}
-                    className="block w-full rounded-lg border border-white/10 bg-[#101115] p-2 text-left text-xs text-zinc-300 hover:border-violet-500/50 hover:text-white"
+                    className="block w-full rounded-lg border border-white/10 bg-[var(--surface)] p-2 text-left text-xs text-[var(--text-secondary)] hover:border-[var(--accent-connection)]/50 hover:text-white"
                   >
                     {q}
                   </button>
@@ -715,7 +715,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
 
       {tab === 'language' && (
         <div className="space-y-3">
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-[var(--text-muted)]">
             Offline Bangla / Banglish / English phrase helper runs locally. Chat messages are never sent
             to external AI translation services without your explicit opt-in consent.
           </p>
@@ -725,13 +725,13 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
               value={transInput}
               onChange={(e) => setTransInput(e.target.value)}
               placeholder="Enter English, বাংলা, or Banglish phrase (e.g. Kemon achen)..."
-              className="flex-1 rounded-xl border border-white/15 bg-[#17181f] px-3 py-2 text-xs text-white min-h-[40px]"
+              className="flex-1 rounded-xl border border-white/15 bg-[var(--surface-elevated)] px-3 py-2 text-xs text-white min-h-[40px]"
             />
             <select
               aria-label="Target translation language"
               value={transTarget}
               onChange={(e) => setTransTarget(e.target.value as 'English' | 'বাংলা')}
-              className="rounded-xl border border-white/15 bg-[#17181f] px-3 py-2 text-xs text-white min-h-[40px]"
+              className="rounded-xl border border-white/15 bg-[var(--surface-elevated)] px-3 py-2 text-xs text-white min-h-[40px]"
             >
               <option value="English">To English</option>
               <option value="বাংলা">To বাংলা</option>
@@ -745,18 +745,18 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
             </button>
           </div>
           {allowCloudTranslation && (
-            <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+            <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={cloudConsentChecked}
                 onChange={(e) => setCloudConsentChecked(e.target.checked)}
-                className="h-4 w-4 rounded border-white/20 bg-[#17181f]"
+                className="h-4 w-4 rounded border-white/20 bg-[var(--surface-elevated)]"
               />
               <span>Explicitly consent to send this single phrase for cloud translation</span>
             </label>
           )}
           {transResult && (
-            <div className="rounded-xl border border-white/10 bg-[#17181f] p-3 text-xs text-zinc-100">
+            <div className="rounded-xl border border-white/10 bg-[var(--surface-elevated)] p-3 text-xs text-[var(--text-primary)]">
               {transResult}
             </div>
           )}

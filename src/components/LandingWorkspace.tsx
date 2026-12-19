@@ -221,10 +221,10 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
     networkHealth.status === 'CONNECTED'
       ? { color: 'bg-emerald-400', label: strings.connectedDot }
       : networkHealth.status === 'DISCONNECTED'
-        ? { color: 'bg-[#E5484D]', label: strings.offlineDot }
+        ? { color: 'bg-[var(--danger)]', label: strings.offlineDot }
         : networkHealth.status === 'RECONNECTING' || networkHealth.status === 'UNSTABLE'
-          ? { color: 'bg-[#F5B544] animate-pulse', label: strings.reconnectingDot }
-          : { color: 'bg-[#F5B544] animate-pulse', label: serverWakingUp ? strings.wakingUpLabel : strings.connectingDot };
+          ? { color: 'bg-[var(--accent-connection)] animate-pulse', label: strings.reconnectingDot }
+          : { color: 'bg-[var(--accent-connection)] animate-pulse', label: serverWakingUp ? strings.wakingUpLabel : strings.connectingDot };
 
   const prefSummary = `${preferences.mood} · ${preferences.intention} · ${preferences.language}`;
   const showRematchCard = rematch && rematchRemainingSec > 0 && rematch.status !== 'expired';
@@ -244,12 +244,12 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
           <div
             role="status"
             data-testid="cold-start-skeleton"
-            className="mb-5 rounded-2xl border border-[#F5B544]/35 bg-[#1B1815] p-4 flex items-center gap-3"
+            className="mb-5 rounded-2xl border border-[var(--accent-connection)]/35 bg-[var(--surface)] p-4 flex items-center gap-3"
           >
-            <span className="h-3 w-3 rounded-full bg-[#F5B544] animate-pulse shrink-0" aria-hidden="true" />
+            <span className="h-3 w-3 rounded-full bg-[var(--accent-connection)] animate-pulse shrink-0" aria-hidden="true" />
             <div className="space-y-0.5 text-left">
-              <p className="text-sm font-semibold text-[#F5F1EB]">সার্ভার জাগছে…</p>
-              <p className="text-xs text-[#ABA397]">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">সার্ভার জাগছে…</p>
+              <p className="text-xs text-[var(--text-muted)]">
                 {locale === 'en'
                   ? 'Auto-retrying in the background — usually ready in 10–25 seconds.'
                   : 'স্বয়ংক্রিয়ভাবে আবার যুক্ত হচ্ছে — সাধারণত ১০–২৫ সেকেন্ড লাগে।'}
@@ -263,7 +263,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
           <div
             role="status"
             data-testid="server-restarting-banner"
-            className="mb-5 rounded-2xl border border-[#F5B544]/40 bg-[#F5B544]/10 px-4 py-3 text-xs text-[#F5F1EB]"
+            className="mb-5 rounded-2xl border border-[var(--accent-connection)]/40 bg-[var(--accent-connection)]/10 px-4 py-3 text-xs text-[var(--text-primary)]"
           >
             {locale === 'en' ? serverRestartBanner.messageEn : serverRestartBanner.messageBn}
           </div>
@@ -274,15 +274,15 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
           <div
             role="status"
             data-testid="post-chat-card"
-            className="mb-6 rounded-2xl border border-[#F5F1EB]/12 bg-[#1B1815] p-4 space-y-3"
+            className="mb-6 rounded-2xl border border-[var(--text-primary)]/12 bg-[var(--surface)] p-4 space-y-3"
           >
-            <p className="text-xs text-[#ABA397]">{endedReason}</p>
+            <p className="text-xs text-[var(--text-muted)]">{endedReason}</p>
 
             {showRematchCard && rematch && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#F5F1EB]/8 pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--text-primary)]/8 pt-3">
                 <div className="space-y-0.5 min-w-0">
-                  <p className="text-sm font-semibold text-[#F5F1EB]">{strings.rematchTitle}</p>
-                  <p className="text-xs text-[#ABA397]">
+                  <p className="text-sm font-semibold text-[var(--text-primary)]">{strings.rematchTitle}</p>
+                  <p className="text-xs text-[var(--text-muted)]">
                     {rematch.status === 'waiting'
                       ? strings.rematchWaiting
                       : rematch.status === 'peer_requested'
@@ -295,7 +295,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                   data-testid="rematch-btn"
                   disabled={rematch.status === 'waiting'}
                   onClick={onRequestRematch}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#F5B544] px-4 py-2 text-xs font-semibold text-[#12100E] hover:bg-[#F8C464] disabled:opacity-60 min-h-[48px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-connection)] px-4 py-2 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-connection-hover)] disabled:opacity-60 min-h-[48px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   {rematch.status === 'waiting'
@@ -306,8 +306,8 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
             )}
 
             {/* Post-chat share card: strictly invitation only — never chat content */}
-            <div className="border-t border-[#F5F1EB]/8 pt-3 space-y-2 text-center">
-              <p className="text-[11px] text-[#ABA397]">
+            <div className="border-t border-[var(--text-primary)]/8 pt-3 space-y-2 text-center">
+              <p className="text-[11px] text-[var(--text-muted)]">
                 {locale === 'en'
                   ? 'Invite friends (only the link & Adda time are shared — never chat content):'
                   : 'বন্ধুদের আমন্ত্রণ জানাও (শুধু লিংক আর আড্ডার সময় শেয়ার হবে, কোনো চ্যাট না):'}
@@ -322,8 +322,8 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
 
             {/* PWA install prompt appears ONLY after first completed chat — NEVER on initial landing */}
             {showPostChatPwaPrompt && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F5F1EB]/8 pt-3">
-                <span className="text-xs text-[#ABA397]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--text-primary)]/8 pt-3">
+                <span className="text-xs text-[var(--text-muted)]">
                   {locale === 'bn'
                     ? 'এক ট্যাপেই আবার আসতে অ্যাপটি ইনস্টল করো'
                     : 'Enjoyed the chat? Add StrangerLink for one-tap access'}
@@ -338,7 +338,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
         {skipCooldownSec > 0 && (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-[#F5B544]/35 bg-[#F5B544]/10 px-4 py-2.5 text-xs text-[#F5F1EB]"
+            className="mb-4 rounded-xl border border-[var(--accent-connection)]/35 bg-[var(--accent-connection)]/10 px-4 py-2.5 text-xs text-[var(--text-primary)]"
           >
             {strings.skipCooldownNotice(skipCooldownSec)}
           </div>
@@ -346,19 +346,19 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
 
         {/* Above-the-fold Hero — zero scroll needed on 390×844 mobile */}
         <section className="flex flex-col items-center text-center space-y-5 sm:space-y-6">
-          <div className="inline-flex items-center gap-2 text-[11px] text-[#ABA397]">
+          <div className="inline-flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
             <span className={`h-2 w-2 rounded-full ${simpleDot.color}`} aria-hidden="true" />
             <span>{simpleDot.label}</span>
           </div>
 
           <div className="space-y-2.5">
-            <h1 className="font-display text-[2rem] sm:text-5xl font-semibold tracking-tight text-[#F5F1EB] leading-[1.15] text-balance">
+            <h1 className="font-display text-[2rem] sm:text-5xl font-semibold tracking-tight text-[var(--text-primary)] leading-[1.15] text-balance">
               {strings.heroHeadline}
             </h1>
-            <p className="text-sm sm:text-base font-medium text-[#ABA397]">
+            <p className="text-sm sm:text-base font-medium text-[var(--text-muted)]">
               {strings.heroEnglishSub}
             </p>
-            <p className="text-sm sm:text-base text-[#F5F1EB]/80 max-w-md mx-auto pt-0.5">
+            <p className="text-sm sm:text-base text-[var(--text-primary)]/80 max-w-md mx-auto pt-0.5">
               {strings.heroSubtext}
             </p>
           </div>
@@ -379,14 +379,14 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
               type="button"
               onClick={onStartChatting}
               data-testid="start-chatting-cta"
-              className="w-full inline-flex items-center justify-center gap-2.5 rounded-2xl bg-[#F5B544] px-6 py-4 text-base font-semibold text-[#12100E] hover:bg-[#F8C464] active:scale-[0.99] transition-all min-h-[58px] shadow-lg shadow-[#F5B544]/15 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544] focus-visible:ring-offset-2 focus-visible:ring-offset-[#12100E]"
+              className="w-full inline-flex items-center justify-center gap-2.5 rounded-2xl bg-[var(--accent-connection)] px-6 py-4 text-base font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-connection-hover)] active:scale-[0.99] transition-all min-h-[58px] shadow-lg shadow-[var(--accent-connection)]/15 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]"
             >
               <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{strings.startCta}</span>
               <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </button>
 
-            <p data-testid="age-18-notice" className="text-[11px] text-[#ABA397] leading-relaxed px-2">
+            <p data-testid="age-18-notice" className="text-[11px] text-[var(--text-muted)] leading-relaxed px-2">
               {age18Accepted ? strings.age18ConfirmedHint : strings.age18ShortNotice}
             </p>
           </div>
@@ -394,7 +394,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
           {/* 3 Short Icon Rows replacing long privacy paragraphs */}
           <ul
             aria-label="Core privacy promises"
-            className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-5 pt-2 text-xs text-[#ABA397]"
+            className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-5 pt-2 text-xs text-[var(--text-muted)]"
           >
             <li className="inline-flex items-center gap-1.5">
               <span aria-hidden="true">🔒</span>
@@ -416,29 +416,29 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
               data-testid="adda-time-card"
               className={`rounded-2xl border p-4 space-y-2.5 ${
                 addaStatus.isActive
-                  ? 'border-[#F5B544]/60 bg-[#F5B544]/12'
-                  : 'border-[#F5F1EB]/10 bg-[#1B1815]'
+                  ? 'border-[var(--accent-connection)]/60 bg-[var(--accent-connection)]/12'
+                  : 'border-[var(--text-primary)]/10 bg-[var(--surface)]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F5B544]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-connection)]">
                   <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>আড্ডার সময়</span>
                 </span>
-                <span className="text-[11px] font-mono-tabular text-[#ABA397]">22:00 BD</span>
+                <span className="text-[11px] font-mono-tabular text-[var(--text-muted)]">22:00 BD</span>
               </div>
 
               <div className="space-y-0.5">
-                <p className="text-sm font-semibold text-[#F5F1EB]">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
                   {addaStatus.isActive ? 'আড্ডা চলছে 🔥' : 'রাত ১০টায় সবাই একসাথে'}
                 </p>
                 <p
                   data-testid="adda-countdown"
-                  className="font-mono-tabular text-lg font-semibold text-[#F5B544]"
+                  className="font-mono-tabular text-lg font-semibold text-[var(--accent-connection)]"
                 >
                   {addaStatus.formattedCountdown}
                 </p>
-                <p className="text-[11px] text-[#ABA397]">
+                <p className="text-[11px] text-[var(--text-muted)]">
                   {addaStatus.isActive
                     ? locale === 'en'
                       ? 'Remaining in tonight’s Adda hour'
@@ -455,12 +455,12 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                   data-testid="adda-reminder-btn"
                   onClick={() => void handleEnableAddaReminder()}
                   aria-label="রাত ১০টার আড্ডার জন্য ব্রাউজার রিমাইন্ডার চালু করো"
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#F5B544]/35 bg-[#24201C] px-3 py-2 text-xs font-medium text-[#F5F1EB] hover:bg-[#F5B544]/15 min-h-[48px] cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--accent-connection)]/35 bg-[var(--surface-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--accent-connection)]/15 min-h-[48px] cursor-pointer"
                 >
                   {reminderActiveToday ? (
-                    <BellRing className="h-3.5 w-3.5 text-[#F5B544]" aria-hidden="true" />
+                    <BellRing className="h-3.5 w-3.5 text-[var(--accent-connection)]" aria-hidden="true" />
                   ) : (
-                    <Bell className="h-3.5 w-3.5 text-[#F5B544]" aria-hidden="true" />
+                    <Bell className="h-3.5 w-3.5 text-[var(--accent-connection)]" aria-hidden="true" />
                   )}
                   <span>
                     {reminderActiveToday
@@ -473,23 +473,23 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                   </span>
                 </button>
               )}
-              {reminderNote && <p className="text-[11px] text-[#ABA397]">{reminderNote}</p>}
+              {reminderNote && <p className="text-[11px] text-[var(--text-muted)]">{reminderNote}</p>}
             </div>
 
             <div
               data-testid="daily-question-card"
-              className="rounded-2xl border border-[#F5F1EB]/10 bg-[#1B1815] p-4 flex flex-col justify-between gap-2.5"
+              className="rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface)] p-4 flex flex-col justify-between gap-2.5"
             >
               <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F5B544]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-connection)]">
                   <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>আজকের প্রশ্ন</span>
                 </span>
-                <p className="text-sm font-medium text-[#F5F1EB] leading-relaxed">
+                <p className="text-sm font-medium text-[var(--text-primary)] leading-relaxed">
                   “{dailyQuestion.question}”
                 </p>
               </div>
-              <p className="text-[11px] text-[#ABA397]">
+              <p className="text-[11px] text-[var(--text-muted)]">
                 {locale === 'en'
                   ? 'Appears first when you match today.'
                   : 'ম্যাচ হলেই প্রথম চিপ হিসেবে থাকবে।'}
@@ -505,15 +505,15 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
               aria-controls="optional-preferences-panel"
               onClick={() => setPreferencesOpen((open) => !open)}
               data-testid="toggle-optional-preferences"
-              className="w-full inline-flex items-center justify-between gap-3 rounded-xl border border-[#F5F1EB]/10 bg-[#1B1815] px-4 py-3 text-left text-xs text-[#ABA397] hover:border-[#F5F1EB]/20 hover:bg-[#24201C] transition-colors min-h-[46px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+              className="w-full inline-flex items-center justify-between gap-3 rounded-xl border border-[var(--text-primary)]/10 bg-[var(--surface)] px-4 py-3 text-left text-xs text-[var(--text-muted)] hover:border-[var(--text-primary)]/20 hover:bg-[var(--surface-elevated)] transition-colors min-h-[46px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)]"
             >
               <span className="inline-flex items-center gap-2 min-w-0">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-[#F5B544] shrink-0" aria-hidden="true" />
-                <span className="font-medium text-[#F5F1EB] shrink-0">{strings.preferencesToggle}</span>
-                <span className="text-[#ABA397] truncate hidden sm:inline">· {prefSummary}</span>
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--accent-connection)] shrink-0" aria-hidden="true" />
+                <span className="font-medium text-[var(--text-primary)] shrink-0">{strings.preferencesToggle}</span>
+                <span className="text-[var(--text-muted)] truncate hidden sm:inline">· {prefSummary}</span>
               </span>
               <ChevronDown
-                className={`h-4 w-4 text-[#ABA397] shrink-0 transition-transform ${
+                className={`h-4 w-4 text-[var(--text-muted)] shrink-0 transition-transform ${
                   preferencesOpen ? 'rotate-180' : ''
                 }`}
                 aria-hidden="true"
@@ -524,18 +524,18 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
               <section
                 id="optional-preferences-panel"
                 aria-label="Optional Matching Preferences"
-                className="mt-3 rounded-2xl border border-[#F5F1EB]/10 bg-[#1B1815] p-5 text-left space-y-5"
+                className="mt-3 rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface)] p-5 text-left space-y-5"
               >
-                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#F5F1EB]/8 pb-3">
-                  <p className="text-xs text-[#ABA397]">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--text-primary)]/8 pb-3">
+                  <p className="text-xs text-[var(--text-muted)]">
                     Optional — skip anytime to match instantly with defaults.
                   </p>
-                  <span className="text-[11px] font-mono-tabular text-[#ABA397]">18+ Only</span>
+                  <span className="text-[11px] font-mono-tabular text-[var(--text-muted)]">18+ Only</span>
                 </div>
 
                 {/* Age Bracket */}
                 <div className="space-y-2">
-                  <label className="block text-xs font-medium text-[#F5F1EB]">Age bracket</label>
+                  <label className="block text-xs font-medium text-[var(--text-primary)]">Age bracket</label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {AGE_BRACKETS.map((age) => {
                       const active = preferences.ageBracket === age;
@@ -546,8 +546,8 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                           onClick={() => onChange({ ...preferences, ageBracket: age })}
                           className={`rounded-xl border px-3 py-2 text-sm font-medium transition-colors min-h-[42px] cursor-pointer ${
                             active
-                              ? 'border-[#F5B544] bg-[#F5B544]/15 text-[#F5F1EB]'
-                              : 'border-[#F5F1EB]/10 bg-[#24201C] text-[#ABA397] hover:text-[#F5F1EB]'
+                              ? 'border-[var(--accent-connection)] bg-[var(--accent-connection)]/15 text-[var(--text-primary)]'
+                              : 'border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                           }`}
                         >
                           {age}
@@ -560,7 +560,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                 {/* Mood & Feeling */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="block text-xs font-medium text-[#F5F1EB]">Current mood</label>
+                    <label className="block text-xs font-medium text-[var(--text-primary)]">Current mood</label>
                     <div className="flex flex-wrap gap-1.5">
                       {MOOD_OPTIONS.map((mood) => {
                         const active = preferences.mood === mood;
@@ -571,8 +571,8 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                             onClick={() => onChange({ ...preferences, mood })}
                             className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors min-h-[38px] cursor-pointer ${
                               active
-                                ? 'border-[#F5B544] bg-[#F5B544]/15 text-[#F5F1EB]'
-                                : 'border-[#F5F1EB]/10 bg-[#24201C] text-[#ABA397] hover:text-[#F5F1EB]'
+                                ? 'border-[var(--accent-connection)] bg-[var(--accent-connection)]/15 text-[var(--text-primary)]'
+                                : 'border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                             }`}
                           >
                             {mood}
@@ -583,7 +583,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                   </div>
 
                   <div className="space-y-2">
-                    <label className="block text-xs font-medium text-[#F5F1EB]">Current feeling</label>
+                    <label className="block text-xs font-medium text-[var(--text-primary)]">Current feeling</label>
                     <div className="flex flex-wrap gap-1.5">
                       {FEELING_OPTIONS.map((feeling) => {
                         const active = preferences.feeling === feeling;
@@ -594,8 +594,8 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                             onClick={() => onChange({ ...preferences, feeling })}
                             className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors min-h-[38px] cursor-pointer ${
                               active
-                                ? 'border-[#F5B544] bg-[#F5B544]/15 text-[#F5F1EB]'
-                                : 'border-[#F5F1EB]/10 bg-[#24201C] text-[#ABA397] hover:text-[#F5F1EB]'
+                                ? 'border-[var(--accent-connection)] bg-[var(--accent-connection)]/15 text-[var(--text-primary)]'
+                                : 'border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                             }`}
                           >
                             {feeling}
@@ -608,7 +608,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
 
                 {/* Conversation Intention */}
                 <div className="space-y-2">
-                  <label className="block text-xs font-medium text-[#F5F1EB]">
+                  <label className="block text-xs font-medium text-[var(--text-primary)]">
                     Conversation intention
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -621,8 +621,8 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                           onClick={() => onChange({ ...preferences, intention })}
                           className={`rounded-xl border px-2.5 py-2 text-xs font-medium text-left transition-colors min-h-[42px] cursor-pointer ${
                             active
-                              ? 'border-[#F5B544] bg-[#F5B544]/15 text-[#F5F1EB]'
-                              : 'border-[#F5F1EB]/10 bg-[#24201C] text-[#ABA397] hover:text-[#F5F1EB]'
+                              ? 'border-[var(--accent-connection)] bg-[var(--accent-connection)]/15 text-[var(--text-primary)]'
+                              : 'border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                           }`}
                         >
                           {intention}
@@ -635,7 +635,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                 {/* Location & Language */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label htmlFor="location-select" className="block text-xs font-medium text-[#F5F1EB]">
+                    <label htmlFor="location-select" className="block text-xs font-medium text-[var(--text-primary)]">
                       Location preference (no GPS)
                     </label>
                     <select
@@ -647,7 +647,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                           locationMode: e.target.value as UserPreferences['locationMode'],
                         })
                       }
-                      className="w-full rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-3 py-2 text-sm text-[#F5F1EB] min-h-[42px]"
+                      className="w-full rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3 py-2 text-sm text-[var(--text-primary)] min-h-[42px]"
                     >
                       {LOCATION_MODES.map((loc) => (
                         <option key={loc.value} value={loc.value}>
@@ -662,7 +662,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                         aria-label="Select country"
                         value={preferences.countryCode}
                         onChange={(e) => onChange({ ...preferences, countryCode: e.target.value })}
-                        className="w-full rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-3 py-2 text-sm text-[#F5F1EB] min-h-[42px]"
+                        className="w-full rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3 py-2 text-sm text-[var(--text-primary)] min-h-[42px]"
                       >
                         <option value="">Choose country (or leave blank for Anywhere)</option>
                         {COUNTRY_OPTIONS.map((c) => (
@@ -678,7 +678,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                         aria-label="Select region"
                         value={preferences.region}
                         onChange={(e) => onChange({ ...preferences, region: e.target.value })}
-                        className="w-full rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-3 py-2 text-sm text-[#F5F1EB] min-h-[42px]"
+                        className="w-full rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3 py-2 text-sm text-[var(--text-primary)] min-h-[42px]"
                       >
                         {REGION_OPTIONS.map((r) => (
                           <option key={r} value={r}>
@@ -690,7 +690,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                   </div>
 
                   <div className="space-y-2">
-                    <label htmlFor="language-select" className="block text-xs font-medium text-[#F5F1EB]">
+                    <label htmlFor="language-select" className="block text-xs font-medium text-[var(--text-primary)]">
                       Preferred language
                     </label>
                     <select
@@ -702,7 +702,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                           language: e.target.value as UserPreferences['language'],
                         })
                       }
-                      className="w-full rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-3 py-2 text-sm text-[#F5F1EB] min-h-[42px]"
+                      className="w-full rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3 py-2 text-sm text-[var(--text-primary)] min-h-[42px]"
                     >
                       {LANGUAGE_OPTIONS.map((lang) => (
                         <option key={lang} value={lang}>
@@ -711,7 +711,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                       ))}
                     </select>
 
-                    <label htmlFor="mode-select" className="block text-xs font-medium text-[#F5F1EB] pt-1">
+                    <label htmlFor="mode-select" className="block text-xs font-medium text-[var(--text-primary)] pt-1">
                       Matching mode
                     </label>
                     <select
@@ -723,7 +723,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                           matchingMode: e.target.value as UserPreferences['matchingMode'],
                         })
                       }
-                      className="w-full rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-3 py-2 text-sm text-[#F5F1EB] min-h-[42px]"
+                      className="w-full rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3 py-2 text-sm text-[var(--text-primary)] min-h-[42px]"
                     >
                       {MATCHING_MODES.map((m) => (
                         <option key={m.value} value={m.value}>
@@ -737,10 +737,10 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                 {/* Interests */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-medium text-[#F5F1EB]">
+                    <label className="text-xs font-medium text-[var(--text-primary)]">
                       Optional interests (up to 5)
                     </label>
-                    <span className="text-xs font-mono-tabular text-[#ABA397]">
+                    <span className="text-xs font-mono-tabular text-[var(--text-muted)]">
                       {preferences.interests.length}/5
                     </span>
                   </div>
@@ -754,8 +754,8 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                           onClick={() => toggleInterest(tag)}
                           className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors min-h-[36px] cursor-pointer ${
                             active
-                              ? 'border-[#F5B544] bg-[#F5B544]/15 text-[#F5F1EB]'
-                              : 'border-[#F5F1EB]/10 bg-[#24201C] text-[#ABA397] hover:text-[#F5F1EB]'
+                              ? 'border-[var(--accent-connection)] bg-[var(--accent-connection)]/15 text-[var(--text-primary)]'
+                              : 'border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                           }`}
                         >
                           {tag}
@@ -771,12 +771,12 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                       placeholder="Add custom topic..."
                       aria-label="Add custom interest"
                       maxLength={24}
-                      className="flex-1 rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-3 py-2 text-sm text-[#F5F1EB] placeholder:text-[#787066] min-h-[42px]"
+                      className="flex-1 rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] min-h-[42px]"
                     />
                     <button
                       type="submit"
                       aria-label="Add interest"
-                      className="inline-flex items-center gap-1 rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-3.5 py-2 text-xs font-medium text-[#F5F1EB] hover:bg-[#2F2A25] min-h-[42px] cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--border-subtle)] min-h-[42px] cursor-pointer"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
                       Add
@@ -789,7 +789,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                           key={tag}
                           type="button"
                           onClick={() => toggleInterest(tag)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#F5B544]/40 bg-[#F5B544]/10 px-2.5 py-1 text-xs text-[#F5F1EB] cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent-connection)]/40 bg-[var(--accent-connection)]/10 px-2.5 py-1 text-xs text-[var(--text-primary)] cursor-pointer"
                         >
                           <span>{tag}</span>
                           <X className="h-3 w-3" aria-hidden="true" />
@@ -802,7 +802,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={onStartChatting}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#F5B544] px-5 py-3 text-sm font-semibold text-[#12100E] hover:bg-[#F8C464] min-h-[46px] cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent-connection)] px-5 py-3 text-sm font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-connection-hover)] min-h-[46px] cursor-pointer"
                 >
                   <Lock className="h-4 w-4" aria-hidden="true" />
                   {strings.startCta}
@@ -819,7 +819,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
         </section>
 
         {/* QR code card for stories/screenshots + local-only personal stats */}
-        <section className="mt-6 w-full max-w-xl mx-auto grid grid-cols-1 sm:grid-cols-[auto_1fr] items-center gap-4 rounded-2xl border border-[#F5F1EB]/10 bg-[#1B1815] p-4">
+        <section className="mt-6 w-full max-w-xl mx-auto grid grid-cols-1 sm:grid-cols-[auto_1fr] items-center gap-4 rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface)] p-4">
           <div
             data-testid="landing-qr-code"
             className="mx-auto sm:mx-0 rounded-xl bg-white p-2.5 w-fit"
@@ -827,17 +827,17 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
             <QRCodeSVG value={qrUrl} size={96} level="M" />
           </div>
           <div className="text-center sm:text-left space-y-1.5">
-            <p className="text-sm font-semibold text-[#F5F1EB]">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
               {locale === 'en' ? 'Scan to join tonight’s Adda' : 'স্ক্রিনশট বা স্টোরির জন্য QR কোড'}
             </p>
-            <p className="text-xs text-[#ABA397] leading-relaxed">
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               {locale === 'en'
                 ? 'Generated right in your browser — share in stories or group chats.'
                 : 'তোমার ফোনেই তৈরি হয়েছে — বন্ধুদের সাথে শেয়ার করতে স্ক্যান বা স্ক্রিনশট নাও।'}
             </p>
             <p
               data-testid="personal-local-stats"
-              className="text-[11px] font-mono-tabular text-[#ABA397] pt-0.5"
+              className="text-[11px] font-mono-tabular text-[var(--text-muted)] pt-0.5"
             >
               {locale === 'en'
                 ? `Saved only on this device: ${personalStats.visits} visits · ${personalStats.chats} chats`
@@ -853,14 +853,14 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
             aria-expanded={privacyOpen}
             aria-controls="privacy-security-accordion"
             onClick={() => setPrivacyOpen((open) => !open)}
-            className="w-full inline-flex items-center justify-between gap-3 rounded-xl border border-[#F5F1EB]/10 bg-[#1B1815] px-4 py-3 text-left text-xs text-[#ABA397] hover:border-[#F5F1EB]/20 transition-colors min-h-[46px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+            className="w-full inline-flex items-center justify-between gap-3 rounded-xl border border-[var(--text-primary)]/10 bg-[var(--surface)] px-4 py-3 text-left text-xs text-[var(--text-muted)] hover:border-[var(--text-primary)]/20 transition-colors min-h-[46px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)]"
           >
             <span className="inline-flex items-center gap-2">
-              <Shield className="h-3.5 w-3.5 text-[#F5B544]" aria-hidden="true" />
-              <span className="font-medium text-[#F5F1EB]">{strings.privacyAccordionTitle}</span>
+              <Shield className="h-3.5 w-3.5 text-[var(--accent-connection)]" aria-hidden="true" />
+              <span className="font-medium text-[var(--text-primary)]">{strings.privacyAccordionTitle}</span>
             </span>
             <ChevronDown
-              className={`h-4 w-4 text-[#ABA397] transition-transform ${
+              className={`h-4 w-4 text-[var(--text-muted)] transition-transform ${
                 privacyOpen ? 'rotate-180' : ''
               }`}
               aria-hidden="true"
@@ -870,10 +870,10 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
           {privacyOpen && (
             <div
               id="privacy-security-accordion"
-              className="mt-3 rounded-2xl border border-[#F5F1EB]/10 bg-[#1B1815] p-5 space-y-4 text-xs text-[#ABA397] leading-relaxed"
+              className="mt-3 rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface)] p-5 space-y-4 text-xs text-[var(--text-muted)] leading-relaxed"
             >
               <div className="space-y-1.5">
-                <h2 className="font-display text-sm font-semibold text-[#F5F1EB]">
+                <h2 className="font-display text-sm font-semibold text-[var(--text-primary)]">
                   Honest Privacy Boundaries
                 </h2>
                 <p>
@@ -884,7 +884,7 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                 </p>
               </div>
               <div className="space-y-1.5">
-                <h2 className="font-display text-sm font-semibold text-[#F5F1EB]">
+                <h2 className="font-display text-sm font-semibold text-[var(--text-primary)]">
                   Verified Ephemeral Cryptography
                 </h2>
                 <p>
@@ -897,17 +897,17 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={onOpenSettings}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#F5F1EB]/12 bg-[#24201C] px-3 py-2 text-xs font-medium text-[#F5F1EB] hover:bg-[#2E2924] min-h-[38px] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--border-subtle)] min-h-[38px] cursor-pointer"
                 >
-                  <SlidersHorizontal className="h-3.5 w-3.5 text-[#F5B544]" aria-hidden="true" />
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--accent-connection)]" aria-hidden="true" />
                   Privacy &amp; Relay Controls
                 </button>
                 <button
                   type="button"
                   onClick={onOpenArchitecture}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#F5F1EB]/12 bg-[#24201C] px-3 py-2 text-xs font-medium text-[#F5F1EB] hover:bg-[#2E2924] min-h-[38px] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--border-subtle)] min-h-[38px] cursor-pointer"
                 >
-                  <Shield className="h-3.5 w-3.5 text-[#F5B544]" aria-hidden="true" />
+                  <Shield className="h-3.5 w-3.5 text-[var(--accent-connection)]" aria-hidden="true" />
                   Security &amp; Limits
                 </button>
               </div>
@@ -916,25 +916,25 @@ export const LandingWorkspace: React.FC<LandingWorkspaceProps> = ({
         </section>
 
         {/* Minimal Footer */}
-        <footer className="mt-auto pt-6 border-t border-[#F5F1EB]/8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] text-[#ABA397]">
+        <footer className="mt-auto pt-6 border-t border-[var(--text-primary)]/8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] text-[var(--text-muted)]">
           <span>{strings.footerAge}</span>
-          <span aria-hidden="true" className="text-[#5C554C]">·</span>
+          <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
           <button
             type="button"
             onClick={onOpenArchitecture}
-            className="hover:text-[#F5F1EB] transition-colors cursor-pointer"
+            className="hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           >
             {strings.footerSafety}
           </button>
-          <span aria-hidden="true" className="text-[#5C554C]">·</span>
+          <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
           <button
             type="button"
             onClick={onOpenReport}
-            className="hover:text-[#E5484D] transition-colors cursor-pointer"
+            className="hover:text-[var(--danger)] transition-colors cursor-pointer"
           >
             {strings.footerReport}
           </button>
-          <span aria-hidden="true" className="text-[#5C554C]">·</span>
+          <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
           <span>{strings.footerMadeIn}</span>
         </footer>
       </main>

@@ -240,10 +240,10 @@ export function buildHoneypotHtml(): string {
 <meta name="robots" content="noindex,nofollow" />
 <title>এখানে কিছু নেই</title>
 </head>
-<body style="background:#12100e;color:#f5f1eb;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;padding:24px;">
+<body style="background:#0b0e1a;color:#e8ecfa;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;padding:24px;">
 <main>
-<h1 style="font-size:28px;margin-bottom:10px;color:#f5b544;">ধরা পড়েছো 👀</h1>
-<p style="font-size:16px;color:#aba397;max-width:380px;line-height:1.6;">এখানে কিছু নেই। কোনো গোপন দরজা, কোনো ডেটাবেস, কোনো পাসওয়ার্ড — কিছুই না। ভালো থেকো।</p>
+<h1 style="font-size:28px;margin-bottom:10px;color:#7c8cff;">ধরা পড়েছো 👀</h1>
+<p style="font-size:16px;color:#8e99b5;max-width:380px;line-height:1.6;">এখানে কিছু নেই। কোনো গোপন দরজা, কোনো ডেটাবেস, কোনো পাসওয়ার্ড — কিছুই না। ভালো থেকো।</p>
 </main>
 </body>
 </html>`;

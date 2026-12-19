@@ -236,13 +236,13 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       {/* Privacy Indicators & Session Controls Header */}
       <section
         aria-label="Active Session Status and Safety Controls"
-        className="rounded-2xl border border-[#F5F1EB]/10 bg-[#1B1815] px-3.5 py-2.5 flex flex-col gap-2 shrink-0"
+        className="rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface)] px-3.5 py-2.5 flex flex-col gap-2 shrink-0"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span
               className={`inline-flex items-center gap-1.5 font-semibold ${
-                snapshot.privacy.e2eeVerified ? 'text-[#F5B544]' : 'text-[#ABA397]'
+                snapshot.privacy.e2eeVerified ? 'text-[var(--accent-connection)]' : 'text-[var(--text-muted)]'
               }`}
             >
               {snapshot.privacy.e2eeVerified ? (
@@ -252,26 +252,26 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               )}
               {snapshot.privacy.e2eeVerified ? 'End-to-End Encrypted' : 'Securing Keys'}
             </span>
-            <span aria-hidden="true" className="text-[#5C554C]">·</span>
-            <span className="text-[#F5F1EB]/85">{transportLabel}</span>
+            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+            <span className="text-[var(--text-primary)]/85">{transportLabel}</span>
             {snapshot.privacy.cameraActive && (
               <>
-                <span aria-hidden="true" className="text-[#5C554C]">·</span>
-                <span className="text-[#E5484D] font-medium">Camera Active</span>
+                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                <span className="text-[var(--danger)] font-medium">Camera Active</span>
               </>
             )}
             {snapshot.privacy.microphoneActive && (
               <>
-                <span aria-hidden="true" className="text-[#5C554C]">·</span>
-                <span className="text-[#E5484D] font-medium">Mic Active</span>
+                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                <span className="text-[var(--danger)] font-medium">Mic Active</span>
               </>
             )}
           </div>
 
           {(snapshot.peerAlias || snapshot.peerSummary) && (
-            <p className="text-[11px] text-[#ABA397] truncate" data-testid="chat-peer-alias">
+            <p className="text-[11px] text-[var(--text-muted)] truncate" data-testid="chat-peer-alias">
               {snapshot.peerAlias ? (
-                <span className="font-semibold text-[#F5B544] mr-1.5">
+                <span className="font-semibold text-[var(--accent-connection)] mr-1.5">
                   {snapshot.peerAlias}
                 </span>
               ) : null}
@@ -286,17 +286,17 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-[#F5F1EB]/8 pt-2">
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--text-primary)]/8 pt-2">
           <NetworkHealthIndicator health={snapshot.networkHealth} compact />
 
           <button
             type="button"
             onClick={onOpenVerify}
             aria-label="Verify Safety Number"
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544] ${
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)] ${
               snapshot.sasConfirmed
-                ? 'border-[#F5B544]/50 bg-[#F5B544]/15 text-[#F5B544]'
-                : 'border-[#F5F1EB]/12 bg-[#24201C] text-[#F5F1EB] hover:bg-[#2F2A25]'
+                ? 'border-[var(--accent-connection)]/50 bg-[var(--accent-connection)]/15 text-[var(--accent-connection)]'
+                : 'border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:bg-[var(--border-subtle)]'
             }`}
           >
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -309,9 +309,9 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             type="button"
             onClick={() => void startCallWithFeedback('voice')}
             aria-label="Start Voice Call"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-2.5 py-2 text-xs font-medium text-[#F5F1EB] hover:bg-[#2F2A25] min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-2.5 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--border-subtle)] min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)]"
           >
-            <Phone className="h-3.5 w-3.5 text-[#F5B544]" aria-hidden="true" />
+            <Phone className="h-3.5 w-3.5 text-[var(--accent-connection)]" aria-hidden="true" />
             <span className="hidden sm:inline">Voice</span>
           </button>
 
@@ -319,9 +319,9 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             type="button"
             onClick={() => void startCallWithFeedback('video')}
             aria-label="Start Video Call"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-2.5 py-2 text-xs font-medium text-[#F5F1EB] hover:bg-[#2F2A25] min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-2.5 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--border-subtle)] min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)]"
           >
-            <Video className="h-3.5 w-3.5 text-[#F5B544]" aria-hidden="true" />
+            <Video className="h-3.5 w-3.5 text-[var(--accent-connection)]" aria-hidden="true" />
             <span className="hidden sm:inline">Video</span>
           </button>
 
@@ -330,10 +330,10 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             onClick={() => setShowGames((s) => !s)}
             aria-expanded={showGames}
             aria-label="গেম ও টুলস খোলো"
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544] ${
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)] ${
               showGames
-                ? 'border-[#F5B544] bg-[#F5B544] text-[#12100E]'
-                : 'border-[#F5F1EB]/12 bg-[#24201C] text-[#F5F1EB] hover:bg-[#2F2A25]'
+                ? 'border-[var(--accent-connection)] bg-[var(--accent-connection)] text-[var(--text-on-accent)]'
+                : 'border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:bg-[var(--border-subtle)]'
             }`}
           >
             <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -345,7 +345,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             data-testid="open-story-builder-btn"
             onClick={() => setShowStoryBuilder(true)}
             aria-label="গল্প বানানো শুরু করো"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5B544]/35 bg-[#24201C] px-2.5 py-2 text-xs font-medium text-[#F5B544] hover:bg-[#F5B544]/15 min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent-connection)]/35 bg-[var(--surface-elevated)] px-2.5 py-2 text-xs font-medium text-[var(--accent-connection)] hover:bg-[var(--accent-connection)]/15 min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)]"
           >
             <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">গল্প</span>
@@ -355,7 +355,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             type="button"
             onClick={onOpenSettings}
             aria-label="Open Privacy Settings"
-            className="inline-flex items-center justify-center rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-2.5 py-2 text-[#ABA397] hover:text-[#F5F1EB] min-h-[38px] min-w-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+            className="inline-flex items-center justify-center rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-2.5 py-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] min-h-[38px] min-w-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)]"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -367,7 +367,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             onClick={onBlockAndLeave}
             aria-label="Block stranger for this session"
             title="Block stranger"
-            className="inline-flex items-center justify-center rounded-xl border border-[#E5484D]/30 bg-[#24201C] px-2.5 py-2 text-[#E5484D] hover:bg-[#E5484D]/15 min-h-[38px] min-w-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5484D]"
+            className="inline-flex items-center justify-center rounded-xl border border-[var(--danger)]/30 bg-[var(--surface-elevated)] px-2.5 py-2 text-[var(--danger)] hover:bg-[var(--danger)]/15 min-h-[38px] min-w-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
           >
             <Ban className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -379,7 +379,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             onClick={onOpenReport}
             aria-label="Report stranger"
             title="Report stranger"
-            className="inline-flex items-center justify-center rounded-xl border border-[#E5484D]/30 bg-[#24201C] px-2.5 py-2 text-[#E5484D] hover:bg-[#E5484D]/15 min-h-[38px] min-w-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5484D]"
+            className="inline-flex items-center justify-center rounded-xl border border-[var(--danger)]/30 bg-[var(--surface-elevated)] px-2.5 py-2 text-[var(--danger)] hover:bg-[var(--danger)]/15 min-h-[38px] min-w-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
           >
             <Flag className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -388,7 +388,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             type="button"
             onClick={() => setConfirmAction('end')}
             aria-label="End conversation"
-            className="inline-flex items-center justify-center rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-2.5 py-2 text-[#ABA397] hover:text-[#F5F1EB] min-h-[38px] min-w-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+            className="inline-flex items-center justify-center rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-2.5 py-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] min-h-[38px] min-w-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)]"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -396,7 +396,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           <button
             type="button"
             onClick={() => setConfirmAction('next')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#24201C] border border-[#F5B544]/40 px-3 py-2 text-xs font-semibold text-[#F5B544] hover:bg-[#F5B544]/15 min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--surface-elevated)] border border-[var(--accent-connection)]/40 px-3 py-2 text-xs font-semibold text-[var(--accent-connection)] hover:bg-[var(--accent-connection)]/15 min-h-[38px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)]"
           >
             <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Next Stranger</span>
@@ -405,10 +405,10 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       </section>
 
       {/* Subtle Conversation Utilities Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[#ABA397] shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[var(--text-muted)] shrink-0">
         <div className="flex flex-wrap items-center gap-2.5 font-mono-tabular">
-          <span className="inline-flex items-center gap-1 text-[#F5F1EB]/85">
-            <Clock className="h-3 w-3 text-[#F5B544]" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1 text-[var(--text-primary)]/85">
+            <Clock className="h-3 w-3 text-[var(--accent-connection)]" aria-hidden="true" />
             {formatElapsedTime(sessionElapsedSec)}
           </span>
           <select
@@ -418,7 +418,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               setReminderMinutes(Number(e.target.value));
               setReminderDismissed(false);
             }}
-            className="rounded-lg border border-[#F5F1EB]/10 bg-[#1B1815] px-2 py-1 text-[11px] text-[#F5F1EB]/85 min-h-[28px]"
+            className="rounded-lg border border-[var(--text-primary)]/10 bg-[var(--surface)] px-2 py-1 text-[11px] text-[var(--text-primary)]/85 min-h-[28px]"
           >
             {SESSION_REMINDER_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -433,12 +433,12 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             type="button"
             onClick={() => setNotificationsMuted((m) => !m)}
             aria-label={notificationsMuted ? 'Unmute notification chime' : 'Mute notification chime'}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#F5F1EB]/10 bg-[#1B1815] px-2 py-1 text-[11px] text-[#ABA397] hover:text-[#F5F1EB] min-h-[28px] cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--text-primary)]/10 bg-[var(--surface)] px-2 py-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] min-h-[28px] cursor-pointer"
           >
             {notificationsMuted ? (
               <BellOff className="h-3 w-3" aria-hidden="true" />
             ) : (
-              <Bell className="h-3 w-3 text-[#F5B544]" aria-hidden="true" />
+              <Bell className="h-3 w-3 text-[var(--accent-connection)]" aria-hidden="true" />
             )}
             <span>{notificationsMuted ? 'Muted' : 'Chime On'}</span>
           </button>
@@ -447,7 +447,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             type="button"
             onClick={() => setCompactLayout((c) => !c)}
             aria-label={compactLayout ? 'Switch to full chat layout' : 'Switch to compact chat layout'}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#F5F1EB]/10 bg-[#1B1815] px-2 py-1 text-[11px] text-[#ABA397] hover:text-[#F5F1EB] min-h-[28px] cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--text-primary)]/10 bg-[var(--surface)] px-2 py-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] min-h-[28px] cursor-pointer"
           >
             {compactLayout ? (
               <Maximize2 className="h-3 w-3" aria-hidden="true" />
@@ -462,13 +462,13 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       {reminderDue && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-[#F5B544]/35 bg-[#F5B544]/10 px-4 py-2 text-xs text-[#F5F1EB] shrink-0"
+          className="flex items-center justify-between gap-3 rounded-xl border border-[var(--accent-connection)]/35 bg-[var(--accent-connection)]/10 px-4 py-2 text-xs text-[var(--text-primary)] shrink-0"
         >
           <span>Reminder: You have been chatting for {reminderMinutes} minutes.</span>
           <button
             type="button"
             onClick={() => setReminderDismissed(true)}
-            className="text-xs font-medium text-[#F5B544] hover:underline cursor-pointer"
+            className="text-xs font-medium text-[var(--accent-connection)] hover:underline cursor-pointer"
           >
             Dismiss
           </button>
@@ -481,10 +481,10 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           role="region"
           aria-label="নিরাপত্তা পরামর্শ"
           data-testid="first-match-safety-card"
-          className="rounded-xl border border-[#F5B544]/30 bg-[#1B1815] px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs text-[#F5F1EB] shrink-0"
+          className="rounded-xl border border-[var(--accent-connection)]/30 bg-[var(--surface)] px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs text-[var(--text-primary)] shrink-0"
         >
           <span className="leading-snug">
-            <strong className="text-[#F5B544]">সাবধান থেকো:</strong> নিজের নাম, ফোন, বিকাশ নম্বর বা সোশ্যাল লিংক অপরিচিত কাউকে দিও না। খারাপ লাগলে ২ ট্যাপে রিপোর্ট করো।
+            <strong className="text-[var(--accent-connection)]">সাবধান থেকো:</strong> নিজের নাম, ফোন, বিকাশ নম্বর বা সোশ্যাল লিংক অপরিচিত কাউকে দিও না। খারাপ লাগলে ২ ট্যাপে রিপোর্ট করো।
           </span>
           <button
             type="button"
@@ -494,7 +494,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               setSafetyTipDismissed(true);
             }}
             aria-label="নিরাপত্তা বার্তা বন্ধ করো"
-            className="shrink-0 rounded-lg border border-[#F5F1EB]/12 bg-[#24201C] px-3 py-1.5 text-[11px] font-medium text-[#F5F1EB] hover:bg-[#2F2A25] min-h-[38px] cursor-pointer"
+            className="shrink-0 rounded-lg border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3 py-1.5 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--border-subtle)] min-h-[38px] cursor-pointer"
           >
             বুঝেছি
           </button>
@@ -504,15 +504,15 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       {/* "একই আকাশ" (Same Sky) — city-level, opt-in side-by-side sky comparison */}
       <div
         data-testid="same-sky-bar"
-        className="rounded-xl border border-[#F5F1EB]/10 bg-[#1B1815] px-3.5 py-2 text-xs shrink-0"
+        className="rounded-xl border border-[var(--text-primary)]/10 bg-[var(--surface)] px-3.5 py-2 text-xs shrink-0"
       >
         {snapshot.selfSky || snapshot.peerSky ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span
               data-testid="same-sky-result"
-              className="inline-flex items-center gap-1.5 text-[#F5F1EB] font-medium"
+              className="inline-flex items-center gap-1.5 text-[var(--text-primary)] font-medium"
             >
-              <CloudSun className="h-3.5 w-3.5 text-[#F5B544] shrink-0" aria-hidden="true" />
+              <CloudSun className="h-3.5 w-3.5 text-[var(--accent-connection)] shrink-0" aria-hidden="true" />
               <span>{formatSameSkyLine(snapshot.selfSky, snapshot.peerSky, locale)}</span>
             </span>
             {!snapshot.selfSky && (
@@ -521,7 +521,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                   type="button"
                   data-testid="same-sky-open-picker"
                   onClick={() => setShowSameSkyPicker((v) => !v)}
-                  className="rounded-lg border border-[#F5B544]/35 bg-[#24201C] px-2.5 py-1 text-[11px] font-medium text-[#F5B544] hover:bg-[#F5B544]/15 min-h-[34px] cursor-pointer"
+                  className="rounded-lg border border-[var(--accent-connection)]/35 bg-[var(--surface-elevated)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent-connection)] hover:bg-[var(--accent-connection)]/15 min-h-[34px] cursor-pointer"
                 >
                   {snapshot.sameSkyLoading
                     ? 'লোড হচ্ছে…'
@@ -536,7 +536,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                     setShowSameSkyPicker(false);
                     onShareSameSky(null);
                   }}
-                  className="rounded-lg border border-[#F5F1EB]/10 px-2.5 py-1 text-[11px] text-[#ABA397] hover:text-[#F5F1EB] min-h-[34px] cursor-pointer"
+                  className="rounded-lg border border-[var(--text-primary)]/10 px-2.5 py-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] min-h-[34px] cursor-pointer"
                 >
                   {locale === 'en' ? 'Skip' : 'বাদ দাও'}
                 </button>
@@ -545,8 +545,8 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           </div>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[#ABA397]">
-              <CloudSun className="h-3.5 w-3.5 text-[#F5B544] shrink-0" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 text-[var(--text-muted)]">
+              <CloudSun className="h-3.5 w-3.5 text-[var(--accent-connection)] shrink-0" aria-hidden="true" />
               <span>
                 {locale === 'en'
                   ? 'Same Sky — share your city sky (optional, no GPS)'
@@ -558,7 +558,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 type="button"
                 data-testid="same-sky-open-picker"
                 onClick={() => setShowSameSkyPicker((v) => !v)}
-                className="rounded-lg border border-[#F5B544]/35 bg-[#24201C] px-2.5 py-1 text-[11px] font-medium text-[#F5B544] hover:bg-[#F5B544]/15 min-h-[34px] cursor-pointer"
+                className="rounded-lg border border-[var(--accent-connection)]/35 bg-[var(--surface-elevated)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent-connection)] hover:bg-[var(--accent-connection)]/15 min-h-[34px] cursor-pointer"
               >
                 {snapshot.sameSkyLoading
                   ? 'লোড হচ্ছে…'
@@ -573,7 +573,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                   setShowSameSkyPicker(false);
                   onShareSameSky(null);
                 }}
-                className="rounded-lg border border-[#F5F1EB]/10 px-2.5 py-1 text-[11px] text-[#ABA397] hover:text-[#F5F1EB] min-h-[34px] cursor-pointer"
+                className="rounded-lg border border-[var(--text-primary)]/10 px-2.5 py-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] min-h-[34px] cursor-pointer"
               >
                 {locale === 'en' ? 'Skip' : 'বাদ দাও'}
               </button>
@@ -582,7 +582,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         )}
 
         {showSameSkyPicker && (
-          <div className="mt-2 pt-2 border-t border-[#F5F1EB]/8 flex flex-wrap gap-1.5">
+          <div className="mt-2 pt-2 border-t border-[var(--text-primary)]/8 flex flex-wrap gap-1.5">
             {SAME_SKY_CITIES.map((city) => (
               <button
                 key={city.id}
@@ -592,7 +592,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                   setShowSameSkyPicker(false);
                   onShareSameSky(city.id);
                 }}
-                className="rounded-lg border border-[#F5F1EB]/12 bg-[#24201C] px-2.5 py-1.5 text-[11px] text-[#F5F1EB] hover:border-[#F5B544] hover:text-[#F5B544] min-h-[36px] cursor-pointer"
+                className="rounded-lg border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-2.5 py-1.5 text-[11px] text-[var(--text-primary)] hover:border-[var(--accent-connection)] hover:text-[var(--accent-connection)] min-h-[36px] cursor-pointer"
               >
                 {locale === 'en' ? city.cityEn : city.cityBn}
               </button>
@@ -609,10 +609,10 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         <div
           role="status"
           data-testid="reconnect-banner"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F5B544]/40 bg-[#F5B544]/10 px-4 py-2.5 text-xs text-[#F5F1EB] shrink-0"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--accent-connection)]/40 bg-[var(--accent-connection)]/10 px-4 py-2.5 text-xs text-[var(--text-primary)] shrink-0"
         >
           <span className="flex items-center gap-2">
-            <RefreshCw className="h-3.5 w-3.5 text-[#F5B544] animate-spin" aria-hidden="true" />
+            <RefreshCw className="h-3.5 w-3.5 text-[var(--accent-connection)] animate-spin" aria-hidden="true" />
             {callError ||
               (snapshot.serverRestartBanner
                 ? locale === 'en'
@@ -624,7 +624,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           <button
             type="button"
             onClick={onPanicExit}
-            className="text-[#E5484D] hover:underline font-medium cursor-pointer"
+            className="text-[var(--danger)] hover:underline font-medium cursor-pointer"
           >
             Panic Exit
           </button>
@@ -650,7 +650,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       {showGames && (
         <Suspense
           fallback={
-            <div className="rounded-2xl border border-[#F5F1EB]/10 bg-[#1B1815] p-4 text-xs text-[#ABA397]">
+            <div className="rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface)] p-4 text-xs text-[var(--text-muted)]">
               Loading games &amp; conversation tools…
             </div>
           }
@@ -669,16 +669,16 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       {/* Ephemeral Message Stream */}
       <section
         aria-label="Encrypted Messages"
-        className={`flex-1 min-h-[84px] overflow-y-auto rounded-2xl border border-[#F5F1EB]/10 bg-[#171412] ${
+        className={`flex-1 min-h-[84px] overflow-y-auto rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface-overlay)] ${
           compactLayout ? 'p-2.5 space-y-1.5' : 'p-3.5 space-y-3'
         }`}
       >
         {snapshot.messages.length === 0 && (
           <div className="flex min-h-full flex-col items-center justify-center text-center px-3 py-3 space-y-1">
-            <p className="font-display text-sm sm:text-base font-semibold text-[#F5F1EB]">
+            <p className="font-display text-sm sm:text-base font-semibold text-[var(--text-primary)]">
               Connected — say hello!
             </p>
-            <p className="text-[11px] sm:text-xs text-[#ABA397] max-w-md leading-relaxed">
+            <p className="text-[11px] sm:text-xs text-[var(--text-muted)] max-w-md leading-relaxed">
               Everything is end-to-end encrypted and vanishes when either person leaves.
             </p>
           </div>
@@ -703,12 +703,12 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                   compactLayout ? 'px-3 py-1.5 space-y-1' : 'px-4 py-2.5 space-y-1.5'
                 } ${
                   isSelf
-                    ? 'border-[#F5B544]/35 bg-[#352712] text-[#F5F1EB]'
-                    : 'border-[#F5F1EB]/10 bg-[#24201C] text-[#F5F1EB]'
+                    ? 'border-[var(--bubble-own-border)] bg-[var(--bubble-own)] text-[var(--text-primary)]'
+                    : 'border-[var(--text-primary)]/10 bg-[var(--bubble-stranger)] text-[var(--text-primary)]'
                 }`}
               >
                 {msg.replyPreview && (
-                  <div className="rounded-lg border border-[#F5F1EB]/10 bg-black/25 px-2.5 py-1 text-[11px] text-[#ABA397]">
+                  <div className="rounded-lg border border-[var(--text-primary)]/10 bg-black/25 px-2.5 py-1 text-[11px] text-[var(--text-muted)]">
                     Replying to: {msg.replyPreview}
                   </div>
                 )}
@@ -720,7 +720,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 {msg.media && (
                   <div className="space-y-2">
                     {msg.media.expired ? (
-                      <p className="text-xs italic text-[#ABA397]">
+                      <p className="text-xs italic text-[var(--text-muted)]">
                         Ephemeral {msg.media.mediaType} expired and cleared.
                       </p>
                     ) : msg.media.mediaType === 'voice' ? (
@@ -735,7 +735,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                           }}
                           className="max-w-full"
                         />
-                        <p className="text-[11px] text-[#ABA397]">
+                        <p className="text-[11px] text-[var(--text-muted)]">
                           Voice note ·{' '}
                           {msg.media.expiration === 'view_once'
                             ? 'Play once'
@@ -749,9 +749,9 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                           onMarkMediaOpened(msg.id);
                           setViewerMsgId(msg.id);
                         }}
-                        className="flex items-center gap-2 rounded-xl border border-[#F5F1EB]/12 bg-black/35 px-3 py-2 text-xs text-[#F5F1EB] hover:bg-black/50 min-h-[44px] cursor-pointer"
+                        className="flex items-center gap-2 rounded-xl border border-[var(--text-primary)]/12 bg-black/35 px-3 py-2 text-xs text-[var(--text-primary)] hover:bg-black/50 min-h-[44px] cursor-pointer"
                       >
-                        <Eye className="h-4 w-4 text-[#F5B544]" aria-hidden="true" />
+                        <Eye className="h-4 w-4 text-[var(--accent-connection)]" aria-hidden="true" />
                         <span>
                           Open {msg.media.mediaType === 'photo' ? 'Photo' : 'Video'}{' '}
                           {msg.media.blurBeforeOpen ? '(Blurred)' : ''} ·{' '}
@@ -765,8 +765,8 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 )}
 
                 {msg.moderationFlag?.flagged && (
-                  <div className="flex items-start gap-1.5 rounded-lg border border-[#E5484D]/40 bg-[#E5484D]/12 px-2.5 py-1.5 text-[11px] text-[#F5F1EB]">
-                    <AlertTriangle className="h-3.5 w-3.5 text-[#E5484D] shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="flex items-start gap-1.5 rounded-lg border border-[var(--danger)]/40 bg-[var(--danger)]/12 px-2.5 py-1.5 text-[11px] text-[var(--text-primary)]">
+                    <AlertTriangle className="h-3.5 w-3.5 text-[var(--danger)] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>
                       Safety advisory ({msg.moderationFlag.categories.join(', ')}):{' '}
                       {msg.moderationFlag.recommendation}
@@ -774,7 +774,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#ABA397] font-mono-tabular pt-0.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--text-muted)] font-mono-tabular pt-0.5">
                   <span>
                     {new Date(msg.createdAt).toLocaleTimeString([], {
                       hour: '2-digit',
@@ -788,7 +788,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                       type="button"
                       onClick={() => setReplyTo(msg)}
                       aria-label="Reply to message"
-                      className="rounded p-1 hover:bg-[#F5F1EB]/10 cursor-pointer"
+                      className="rounded p-1 hover:bg-[var(--text-primary)]/10 cursor-pointer"
                     >
                       <CornerUpLeft className="h-3 w-3" aria-hidden="true" />
                     </button>
@@ -798,7 +798,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                         setReactionTargetId((prev) => (prev === msg.id ? null : msg.id))
                       }
                       aria-label="Add reaction"
-                      className="rounded p-1 hover:bg-[#F5F1EB]/10 cursor-pointer"
+                      className="rounded p-1 hover:bg-[var(--text-primary)]/10 cursor-pointer"
                     >
                       <Smile className="h-3 w-3" aria-hidden="true" />
                     </button>
@@ -815,7 +815,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                           onReact(msg.id, em);
                           setReactionTargetId(null);
                         }}
-                        className="rounded-lg bg-black/35 px-2 py-1 text-xs hover:bg-[#F5F1EB]/15 cursor-pointer"
+                        className="rounded-lg bg-black/35 px-2 py-1 text-xs hover:bg-[var(--text-primary)]/15 cursor-pointer"
                       >
                         {em}
                       </button>
@@ -838,8 +838,8 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         })}
 
         {snapshot.peerTyping && (
-          <p className="inline-flex items-center gap-1.5 text-xs text-[#F5B544] italic px-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#F5B544] animate-pulse" aria-hidden="true" />
+          <p className="inline-flex items-center gap-1.5 text-xs text-[var(--accent-connection)] italic px-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-connection)] animate-pulse" aria-hidden="true" />
             Stranger is typing…
           </p>
         )}
@@ -850,16 +850,16 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       {showIcebreakers && (
         <div
           data-testid="icebreaker-chips"
-          className="rounded-2xl border border-[#F5B544]/25 bg-[#1B1815] px-3.5 py-2.5 space-y-1.5 shrink-0"
+          className="rounded-2xl border border-[var(--accent-connection)]/25 bg-[var(--surface)] px-3.5 py-2.5 space-y-1.5 shrink-0"
         >
-          <p className="text-[11px] font-medium text-[#ABA397]">{strings.icebreakerHint}</p>
+          <p className="text-[11px] font-medium text-[var(--text-muted)]">{strings.icebreakerHint}</p>
           <div className="flex flex-wrap gap-2">
             {snapshot.icebreakers.map((chip) => (
               <button
                 key={chip}
                 type="button"
                 onClick={() => handleIcebreakerTap(chip)}
-                className="rounded-full border border-[#F5B544]/35 bg-[#24201C] px-3.5 py-2 text-xs font-medium text-[#F5F1EB] hover:bg-[#F5B544] hover:text-[#12100E] transition-colors min-h-[36px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+                className="rounded-full border border-[var(--accent-connection)]/35 bg-[var(--surface-elevated)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--accent-connection)] hover:text-[var(--text-on-accent)] transition-colors min-h-[36px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)]"
               >
                 {chip}
               </button>
@@ -870,12 +870,12 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
 
       {/* Media Transfer Progress */}
       {snapshot.activeTransferProgress !== null && (
-        <div className="rounded-xl border border-[#F5F1EB]/10 bg-[#1B1815] px-4 py-2 text-xs text-[#ABA397] flex items-center justify-between gap-3 shrink-0">
+        <div className="rounded-xl border border-[var(--text-primary)]/10 bg-[var(--surface)] px-4 py-2 text-xs text-[var(--text-muted)] flex items-center justify-between gap-3 shrink-0">
           <span>
             Encrypted media transfer: {Math.round(snapshot.activeTransferProgress * 100)}%
           </span>
           <progress
-            className="h-1.5 flex-1 max-w-xs accent-[#F5B544]"
+            className="h-1.5 flex-1 max-w-xs accent-[var(--accent-connection)]"
             value={Math.round(snapshot.activeTransferProgress * 100)}
             max={100}
             aria-label="Encrypted media transfer progress"
@@ -886,13 +886,13 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       {/* Message Composer */}
       <form
         onSubmit={handleSend}
-        className="rounded-2xl border border-[#F5F1EB]/10 bg-[#1B1815] p-3 space-y-2 shrink-0"
+        className="rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface)] p-3 space-y-2 shrink-0"
       >
         {snapshot.spamCooldownSec > 0 && (
           <div
             role="alert"
             data-testid="spam-cooldown-banner"
-            className="rounded-xl border border-[#E5484D]/40 bg-[#E5484D]/12 px-3 py-2 text-[11px] text-[#F5F1EB]"
+            className="rounded-xl border border-[var(--danger)]/40 bg-[var(--danger)]/12 px-3 py-2 text-[11px] text-[var(--text-primary)]"
           >
             {strings.spamCooldownNotice(snapshot.spamCooldownSec)}
           </div>
@@ -902,9 +902,9 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           <div
             role="alert"
             data-testid="pii-warning-banner"
-            className="flex items-start gap-2 rounded-xl border border-[#E5484D]/40 bg-[#E5484D]/12 px-3 py-2 text-[11px] text-[#F5F1EB]"
+            className="flex items-start gap-2 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger)]/12 px-3 py-2 text-[11px] text-[var(--text-primary)]"
           >
-            <AlertTriangle className="h-3.5 w-3.5 text-[#E5484D] shrink-0 mt-0.5" aria-hidden="true" />
+            <AlertTriangle className="h-3.5 w-3.5 text-[var(--danger)] shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               Safety reminder: possible personal info detected (
               <strong>{piiWarning.reasons.join(', ')}</strong>). Avoid sharing personal details,
@@ -914,13 +914,13 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         )}
 
         {replyTo && (
-          <div className="flex items-center justify-between rounded-xl bg-[#24201C] px-3 py-1.5 text-xs text-[#F5F1EB]/85">
+          <div className="flex items-center justify-between rounded-xl bg-[var(--surface-elevated)] px-3 py-1.5 text-xs text-[var(--text-primary)]/85">
             <span className="truncate">Replying to: {replyTo.text || `[${replyTo.kind}]`}</span>
             <button
               type="button"
               onClick={() => setReplyTo(undefined)}
               aria-label="Cancel reply"
-              className="text-[#ABA397] hover:text-[#F5F1EB] cursor-pointer"
+              className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -934,7 +934,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 type="button"
                 onClick={() => setComposerTab('photo')}
                 aria-label="Send ephemeral photo"
-                className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl border border-[#F5F1EB]/10 bg-[#24201C] text-[#ABA397] hover:text-[#F5F1EB] cursor-pointer"
+                className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl border border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <Camera className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -942,7 +942,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 type="button"
                 onClick={() => setComposerTab('video')}
                 aria-label="Send ephemeral short video"
-                className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl border border-[#F5F1EB]/10 bg-[#24201C] text-[#ABA397] hover:text-[#F5F1EB] cursor-pointer"
+                className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl border border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <Film className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -950,7 +950,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 type="button"
                 onClick={() => setComposerTab('voice')}
                 aria-label="Send ephemeral voice note"
-                className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl border border-[#F5F1EB]/10 bg-[#24201C] text-[#ABA397] hover:text-[#F5F1EB] cursor-pointer"
+                className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl border border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <Mic className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -960,7 +960,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               aria-label="Message expiration timer"
               value={expiration}
               onChange={(e) => setExpiration(e.target.value as ExpirationPreset)}
-              className="sm:hidden rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-2.5 py-1.5 text-xs text-[#F5F1EB] min-h-[36px]"
+              className="sm:hidden rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] min-h-[36px]"
             >
               <option value="10s">10s</option>
               <option value="30s">30s</option>
@@ -978,14 +978,14 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               placeholder="Write a message..."
               aria-label="Message input"
               maxLength={1500}
-              className="flex-1 min-w-0 rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-3.5 py-2.5 text-sm text-[#F5F1EB] placeholder:text-[#787066] min-h-[44px] focus:outline-none focus:ring-2 focus:ring-[#F5B544]/50"
+              className="flex-1 min-w-0 rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] min-h-[44px] focus:outline-none focus:ring-2 focus:ring-[var(--accent-connection)]/50"
             />
 
             <select
               aria-label="Message expiration timer desktop"
               value={expiration}
               onChange={(e) => setExpiration(e.target.value as ExpirationPreset)}
-              className="hidden sm:block rounded-xl border border-[#F5F1EB]/12 bg-[#24201C] px-2.5 py-2 text-xs text-[#F5F1EB] min-h-[44px]"
+              className="hidden sm:block rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-2.5 py-2 text-xs text-[var(--text-primary)] min-h-[44px]"
             >
               <option value="10s">10s</option>
               <option value="30s">30s</option>
@@ -998,7 +998,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               type="submit"
               disabled={!draft.trim() || snapshot.spamCooldownSec > 0}
               aria-label="Send encrypted message"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#F5B544] px-4 py-2.5 text-xs font-semibold text-[#12100E] hover:bg-[#F8C464] disabled:opacity-40 min-h-[44px] shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B544]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-connection)] px-4 py-2.5 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-connection-hover)] disabled:opacity-40 min-h-[44px] shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)]"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Send</span>
@@ -1040,11 +1040,11 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           aria-label={confirmAction === 'next' ? 'Confirm Next Stranger' : 'Confirm End Conversation'}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-[#F5F1EB]/12 bg-[#1B1815] p-5 space-y-4">
-            <h2 className="font-display text-base font-semibold text-[#F5F1EB]">
+          <div className="w-full max-w-sm rounded-2xl border border-[var(--text-primary)]/12 bg-[var(--surface)] p-5 space-y-4">
+            <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
               {confirmAction === 'next' ? 'Switch to Next Stranger?' : 'End this conversation?'}
             </h2>
-            <p className="text-xs text-[#ABA397] leading-relaxed">
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               This will clear all ephemeral messages, revoke temporary media, destroy session keys,
               and release active camera or microphone tracks.
             </p>
@@ -1052,7 +1052,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmAction(null)}
-                className="rounded-xl border border-[#F5F1EB]/12 px-4 py-2 text-xs font-medium text-[#F5F1EB] hover:bg-[#24201C] min-h-[40px] cursor-pointer"
+                className="rounded-xl border border-[var(--text-primary)]/12 px-4 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] min-h-[40px] cursor-pointer"
               >
                 Keep Chatting
               </button>
@@ -1064,7 +1064,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                   if (action === 'next') onNextStranger();
                   else onLeaveSession();
                 }}
-                className="rounded-xl bg-[#F5B544] px-4 py-2 text-xs font-semibold text-[#12100E] hover:bg-[#F8C464] min-h-[40px] cursor-pointer"
+                className="rounded-xl bg-[var(--accent-connection)] px-4 py-2 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-connection-hover)] min-h-[40px] cursor-pointer"
               >
                 {confirmAction === 'next' ? 'Next Stranger' : 'End Session'}
               </button>
@@ -1081,8 +1081,8 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           aria-label="Ephemeral Media Viewer"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-xl rounded-2xl border border-[#F5F1EB]/15 bg-[#1B1815] p-4 space-y-4">
-            <div className="flex items-center justify-between text-xs text-[#ABA397]">
+          <div className="w-full max-w-xl rounded-2xl border border-[var(--text-primary)]/15 bg-[var(--surface)] p-4 space-y-4">
+            <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
               <span>
                 Ephemeral {viewerMsg.media.mediaType} ·{' '}
                 {viewerMsg.media.expiration === 'view_once'
@@ -1097,7 +1097,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                   }
                   setViewerMsgId(null);
                 }}
-                className="rounded-lg bg-[#24201C] px-3 py-1.5 text-xs font-semibold text-[#F5F1EB] hover:bg-[#2F2A25] min-h-[36px] cursor-pointer"
+                className="rounded-lg bg-[var(--surface-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--border-subtle)] min-h-[36px] cursor-pointer"
               >
                 Close &amp; Clear
               </button>
@@ -1134,22 +1134,22 @@ export const ConnectionErrorScreen: React.FC<{
   onBackHome: () => void;
 }> = ({ message, onRetry, onBackHome }) => (
   <main className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-lg flex-col items-center justify-center px-4">
-    <div className="w-full rounded-2xl border border-[#E5484D]/35 bg-[#1B1815] p-6 text-center space-y-4">
-      <ShieldAlert className="mx-auto h-10 w-10 text-[#E5484D]" aria-hidden="true" />
-      <h2 className="font-display text-xl font-semibold text-[#F5F1EB]">Connection Error</h2>
-      <p className="text-sm text-[#ABA397]">{message}</p>
+    <div className="w-full rounded-2xl border border-[var(--danger)]/35 bg-[var(--surface)] p-6 text-center space-y-4">
+      <ShieldAlert className="mx-auto h-10 w-10 text-[var(--danger)]" aria-hidden="true" />
+      <h2 className="font-display text-xl font-semibold text-[var(--text-primary)]">Connection Error</h2>
+      <p className="text-sm text-[var(--text-muted)]">{message}</p>
       <div className="flex justify-center gap-3 pt-2">
         <button
           type="button"
           onClick={onBackHome}
-          className="rounded-xl border border-[#F5F1EB]/12 px-4 py-2 text-xs font-medium text-[#F5F1EB] min-h-[44px] cursor-pointer"
+          className="rounded-xl border border-[var(--text-primary)]/12 px-4 py-2 text-xs font-medium text-[var(--text-primary)] min-h-[44px] cursor-pointer"
         >
           Back to Home
         </button>
         <button
           type="button"
           onClick={onRetry}
-          className="rounded-xl bg-[#F5B544] px-5 py-2 text-xs font-semibold text-[#12100E] min-h-[44px] cursor-pointer"
+          className="rounded-xl bg-[var(--accent-connection)] px-5 py-2 text-xs font-semibold text-[var(--text-on-accent)] min-h-[44px] cursor-pointer"
         >
           Retry Connection
         </button>

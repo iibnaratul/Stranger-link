@@ -114,32 +114,32 @@ export function renderStoryCardPngDataUrl(
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  // Background (Warm Dark)
+  // Background (Midnight Indigo)
   const bg = ctx.createLinearGradient(0, 0, width, totalHeight);
-  bg.addColorStop(0, '#12100E');
-  bg.addColorStop(0.55, '#1B1815');
-  bg.addColorStop(1, '#12100E');
+  bg.addColorStop(0, '#0B0E1A');
+  bg.addColorStop(0.55, '#131829');
+  bg.addColorStop(1, '#0B0E1A');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, totalHeight);
 
-  // Subtle amber outer border
-  ctx.strokeStyle = 'rgba(245, 181, 68, 0.35)';
+  // Subtle indigo outer border
+  ctx.strokeStyle = 'rgba(124, 140, 255, 0.35)';
   ctx.lineWidth = 4;
   roundRectPath(ctx, 28, 28, width - 56, totalHeight - 56, 36);
   ctx.stroke();
 
   // Header
-  ctx.fillStyle = '#F5B544';
+  ctx.fillStyle = '#7C8CFF';
   ctx.font = '700 40px "Hind Siliguri", system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText('গল্প বানানো', padX, 102);
 
-  ctx.fillStyle = '#B8AEA2';
+  ctx.fillStyle = '#B4BDD4';
   ctx.font = '500 24px "Hind Siliguri", system-ui, sans-serif';
   ctx.fillText(subtitle, padX, 140);
 
   // Subtle divider
-  ctx.strokeStyle = 'rgba(255, 245, 232, 0.08)';
+  ctx.strokeStyle = 'rgba(232, 236, 250, 0.08)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(padX, headerHeight);
@@ -157,13 +157,13 @@ export function renderStoryCardPngDataUrl(
     const bubbleX = isRight ? width - padX - bubbleW : padX;
 
     roundRectPath(ctx, bubbleX, y, bubbleW, block.height, 24);
-    ctx.fillStyle = isRight ? 'rgba(245, 181, 68, 0.14)' : '#24201C';
+    ctx.fillStyle = isRight ? '#1E2547' : '#1A2033';
     ctx.fill();
-    ctx.strokeStyle = isRight ? 'rgba(245, 181, 68, 0.4)' : 'rgba(255, 245, 232, 0.1)';
+    ctx.strokeStyle = isRight ? 'rgba(124, 140, 255, 0.38)' : 'rgba(232, 236, 250, 0.1)';
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    ctx.fillStyle = isRight ? '#FFF3DE' : '#EFE8DF';
+    ctx.fillStyle = isRight ? '#E8ECFA' : '#DCE3F5';
     for (let li = 0; li < block.wrapped.length; li++) {
       ctx.fillText(
         block.wrapped[li],
@@ -177,19 +177,19 @@ export function renderStoryCardPngDataUrl(
 
   // Footer branding (strictly no usernames or chat metadata)
   const footerY = totalHeight - 80;
-  ctx.strokeStyle = 'rgba(255, 245, 232, 0.08)';
+  ctx.strokeStyle = 'rgba(232, 236, 250, 0.08)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(padX, footerY - 36);
   ctx.lineTo(width - padX, footerY - 36);
   ctx.stroke();
 
-  ctx.fillStyle = '#F5B544';
+  ctx.fillStyle = '#7C8CFF';
   ctx.font = '700 26px system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText('STRANGER//LINK', padX, footerY + 4);
 
-  ctx.fillStyle = '#9D9388';
+  ctx.fillStyle = '#8E99B5';
   ctx.font = '500 22px "Hind Siliguri", system-ui, sans-serif';
   ctx.textAlign = 'right';
   ctx.fillText('কোনো নাম নেই · কোনো অ্যাকাউন্ট নেই', width - padX, footerY + 4);
