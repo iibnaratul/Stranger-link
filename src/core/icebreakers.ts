@@ -117,3 +117,25 @@ export const FEATURED_STARTERS: readonly [string, string, string] = [
   'ঢাকা নাকি বাইরে?',
   'রাত জাগো কেন?',
 ];
+
+const INTEREST_ICEBREAKERS: Record<string, string> = {
+  music: 'তোমার এখনকার সবচেয়ে প্রিয় গান কোনটা?',
+  technology: 'কোন নতুন টেকনোলজি নিয়ে তুমি এখন বেশি আগ্রহী?',
+  books: 'শেষ কোন বইটা পড়ে ভালো লেগেছে?',
+  philosophy: 'জীবনের কোন প্রশ্নটা তোমাকে সবচেয়ে বেশি ভাবায়?',
+  movies: 'এমন একটা সিনেমা বলো যা সবাইকে দেখার পরামর্শ দেবে।',
+  coding: 'এখন কোন প্রজেক্ট বা ল্যাঙ্গুয়েজ নিয়ে কাজ করছো?',
+  travel: 'কোন জায়গায় আবার ফিরে যেতে ইচ্ছা করে?',
+  gaming: 'এখন কোন গেম খেলছো সবচেয়ে বেশি?',
+  art: 'তোমার পছন্দের আঁকা বা সৃজনশীল কাজ কী?',
+  'late-night thoughts': 'রাত ২টার দিকে সাধারণত কোন চিন্তাটা আসে?',
+  cricket: 'তোমার সবচেয়ে স্মরণীয় ক্রিকেট ম্যাচ কোনটা?',
+  food: 'এই মুহূর্তে কোন খাবারটা পেলে সবচেয়ে খুশি হবে?',
+};
+
+export function buildSharedInterestIcebreaker(sharedInterests: string[]): string | null {
+  if (!Array.isArray(sharedInterests) || sharedInterests.length === 0) return null;
+  const first = sharedInterests[0].trim().toLowerCase();
+  if (INTEREST_ICEBREAKERS[first]) return INTEREST_ICEBREAKERS[first];
+  return `তোমাদের দুজনেরই "${sharedInterests[0]}" পছন্দ — শুরু করবে কোথা থেকে?`;
+}

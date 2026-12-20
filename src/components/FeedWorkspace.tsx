@@ -32,6 +32,11 @@ import {
   type DailyIdentity,
   type NightAddaStatus,
 } from '../core/identity';
+import {
+  formatBanCountdownBn,
+  getActiveBanRemainingSec,
+  recordSafetySlip,
+} from '../core/safetyPolicy';
 
 interface FeedWorkspaceProps {
   locale: UiLocale;
@@ -98,7 +103,22 @@ export const FeedWorkspace: React.FC<FeedWorkspaceProps> = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [ageGateChecked, setAgeGateChecked] = useState(age18Accepted);
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
+  const [burstingPostId, setBurstingPostId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const burstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (burstTimerRef.current) clearTimeout(burstTimerRef.current);
+    };
+  }, []);
+
+  const triggerShunlam = (postId: string) => {
+    setBurstingPostId(postId);
+    if (burstTimerRef.current) clearTimeout(burstTimerRef.current);
+    burstTimerRef.current = setTimeout(() => setBurstingPostId(null), 500);
+    onToggleShunlam(postId);
+  };
 
   const dailyQuestion = getDailyQuestion();
   const addaStatus = getDhakaAddaStatus();
@@ -153,9 +173,21 @@ export const FeedWorkspace: React.FC<FeedWorkspaceProps> = ({
       setSubmitError('পোস্ট করতে ১৮+ নিশ্চিতকরণ বক্সে টিক দাও।');
       return;
     }
+    const banRemaining = getActiveBanRemainingSec();
+    if (banRemaining > 0) {
+      setSubmitError(
+        `সাময়িক বিরতি চলছে (${formatBanCountdownBn(banRemaining)})। বিরতি শেষ হলে আবার চেষ্টা করো।`,
+      );
+      return;
+    }
     const validation = validateFeedPostText(draft);
     if (!validation.ok) {
-      setSubmitError(locale === 'en' ? validation.errorEn || null : validation.errorBn || null);
+      const slip = recordSafetySlip(
+        'minor',
+        draft,
+        locale === 'en' ? validation.errorEn || 'Personal info / rule violation' : validation.errorBn || 'ব্যক্তিগত তথ্য বা নিয়ম লঙ্ঘন',
+      );
+      setSubmitError(locale === 'en' ? slip.messageEn : slip.messageBn);
       return;
     }
     if (!age18Accepted && ageGateChecked) {
@@ -182,7 +214,7 @@ export const FeedWorkspace: React.FC<FeedWorkspaceProps> = ({
 
   return (
     <main
-      className={`mx-auto max-w-2xl px-3.5 sm:px-6 pt-4 pb-24 md:pb-10 space-y-4 min-h-[calc(100vh-3.5rem)] ${
+      className={`mx-auto max-w-2xl px-3.5 sm:px-6 pt-4 pb-24 md:pb-10 space-y-4 min-h-[calc(100vh-3.5rem)] anim-fade-slide ${
         nightAdda.isNightAdda ? 'night-adda-surface' : ''
       }`}
       data-testid="feed-workspace"
@@ -191,7 +223,7 @@ export const FeedWorkspace: React.FC<FeedWorkspaceProps> = ({
       {nightAdda.isNightAdda && (
         <div
           data-testid="night-adda-banner"
-          className="rounded-2xl border border-[var(--accent-connection)]/50 bg-gradient-to-r from-[var(--surface-night)] via-[var(--surface-elevated)] to-[var(--surface)] p-4 flex items-center justify-between gap-3"
+          className="glass-panel rounded-2xl border border-[var(--accent-connection)]/50 bg-gradient-to-r from-[var(--surface-night)] via-[var(--surface-elevated)] to-[var(--surface)] p-4 flex items-center justify-between gap-3"
         >
           <div className="space-y-0.5">
             <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent-connection)]">
@@ -238,9 +270,9 @@ export const FeedWorkspace: React.FC<FeedWorkspaceProps> = ({
         <div
           role="status"
           data-testid="feed-waking-skeleton"
-          className="rounded-2xl border border-[var(--accent-connection)]/35 bg-[var(--surface)] p-4 flex items-center gap-3"
+          className="glass-panel rounded-2xl border border-[var(--status-wait)]/40 p-4 flex items-center gap-3"
         >
-          <span className="h-3 w-3 rounded-full bg-[var(--accent-connection)] animate-pulse shrink-0" aria-hidden="true" />
+          <span className="h-3 w-3 rounded-full bg-[var(--status-wait)] animate-pulse shrink-0" aria-hidden="true" />
           <div className="space-y-0.5 text-xs">
             <p className="font-semibold text-[var(--text-primary)]">সার্ভার জাগছে…</p>
             <p className="text-[var(--text-muted)]">রেন্ডার ফ্রি সার্ভার ঘুম থেকে উঠছে, ১০–২৫ সেকেন্ডে পোস্ট দেখা যাবে।</p>
@@ -251,7 +283,7 @@ export const FeedWorkspace: React.FC<FeedWorkspaceProps> = ({
       {/* Pinned Daily Question */}
       <section
         data-testid="feed-daily-question"
-        className="rounded-2xl border border-[var(--accent-connection)]/30 bg-[var(--surface)] p-4 space-y-2.5"
+        className="glass-panel rounded-2xl border border-[var(--accent-connection)]/30 p-4 space-y-2.5"
       >
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-connection)]">
@@ -286,7 +318,7 @@ export const FeedWorkspace: React.FC<FeedWorkspaceProps> = ({
       {/* Post Composer */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-[var(--text-primary)]/12 bg-[var(--surface)] p-4 space-y-3"
+        className="glass-panel rounded-2xl p-4 space-y-3"
       >
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="text-[var(--text-muted)]">
@@ -397,7 +429,7 @@ export const FeedWorkspace: React.FC<FeedWorkspaceProps> = ({
             type="submit"
             disabled={submitting || !draft.trim() || !draftValidation.ok}
             data-testid="feed-submit-btn"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-connection)] px-4 py-2 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-connection-hover)] disabled:opacity-50 min-h-[44px] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-connection)] px-4 py-2 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-connection-hover)] disabled:bg-[var(--surface-elevated)] disabled:text-[var(--text-muted)] disabled:border disabled:border-[var(--text-primary)]/10 min-h-[48px] cursor-pointer disabled:cursor-not-allowed anim-press"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{submitting ? 'পোস্ট হচ্ছে…' : 'পোস্ট করো'}</span>
@@ -448,15 +480,27 @@ export const FeedWorkspace: React.FC<FeedWorkspaceProps> = ({
       </div>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-[var(--danger)]/35 bg-[var(--danger)]/10 px-4 py-3 text-xs text-[var(--text-primary)]">
-          {error}
+        <div
+          role="alert"
+          className="glass-card rounded-xl border border-[var(--danger)]/35 bg-[var(--danger)]/10 px-4 py-3 text-xs text-[var(--text-primary)] flex items-center justify-between gap-3"
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={onRefresh}
+            data-testid="feed-retry-btn"
+            className="inline-flex items-center gap-1 rounded-lg bg-[var(--surface-elevated)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] hover:bg-[var(--border-subtle)] min-h-[36px] shrink-0 cursor-pointer anim-press"
+          >
+            <RefreshCw className="h-3 w-3" aria-hidden="true" />
+            আবার চেষ্টা
+          </button>
         </div>
       )}
 
-      {/* Feed Stream (strictly chronological) */}
+      {/* Feed Stream (strictly chronological — light glass-card without heavy blur for smooth scroll FPS) */}
       <section className="space-y-3" aria-label="ছায়া পোস্ট তালিকা">
         {visiblePosts.length === 0 ? (
-          <div className="rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface)] p-8 text-center space-y-2">
+          <div className="glass-card rounded-2xl p-8 text-center space-y-2">
             <p className="text-sm font-medium text-[var(--text-primary)]">
               {loading
                 ? 'পোস্ট লোড হচ্ছে…'
@@ -471,11 +515,12 @@ export const FeedWorkspace: React.FC<FeedWorkspaceProps> = ({
         ) : (
           visiblePosts.map((post) => {
             const isSaved = savedIds.includes(post.id);
+            const isBursting = burstingPostId === post.id;
             return (
               <article
                 key={post.id}
                 data-testid={`feed-post-${post.id}`}
-                className="rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface)] p-4 space-y-3"
+                className="glass-card card-reveal rounded-2xl p-4 space-y-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <button
@@ -489,8 +534,8 @@ export const FeedWorkspace: React.FC<FeedWorkspaceProps> = ({
                         {post.alias}
                       </span>
                       {post.authorOnline && post.allowDirectChat && !post.isMine && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1 rounded-md bg-[var(--status-safe)]/15 px-1.5 py-0.5 text-[10px] font-medium text-[var(--status-safe)]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-safe)]" aria-hidden="true" />
                           আড্ডায় রাজি
                         </span>
                       )}
@@ -538,16 +583,19 @@ export const FeedWorkspace: React.FC<FeedWorkspaceProps> = ({
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => onToggleShunlam(post.id)}
+                      onClick={() => triggerShunlam(post.id)}
                       data-testid={`shunlam-btn-${post.id}`}
                       aria-pressed={post.hasShunlamByMe}
-                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium min-h-[40px] cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium min-h-[44px] cursor-pointer anim-press ${
                         post.hasShunlamByMe
                           ? 'border-[var(--accent-connection)]/60 bg-[var(--accent-connection)]/15 text-[var(--accent-connection)]'
                           : 'border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      <HeartHandshake className="h-3.5 w-3.5" aria-hidden="true" />
+                      <HeartHandshake
+                        className={`h-3.5 w-3.5 ${isBursting ? 'anim-heart-burst text-[var(--accent-connection)]' : ''}`}
+                        aria-hidden="true"
+                      />
                       <span>শুনলাম</span>
                       {/* Private count shown ONLY to the author */}
                       {post.isMine && typeof post.shunlamCount === 'number' && (
@@ -580,7 +628,7 @@ export const FeedWorkspace: React.FC<FeedWorkspaceProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenAuthorCard(post)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-1.5 text-[11px] font-medium text-emerald-300 min-h-[40px] cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-xl border border-[var(--status-safe)]/35 bg-[var(--status-safe)]/12 px-2.5 py-1.5 text-[11px] font-medium text-[var(--status-safe)] min-h-[44px] cursor-pointer anim-press"
                       >
                         <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>আড্ডা দাও</span>

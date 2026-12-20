@@ -26,6 +26,7 @@ interface CallOverlayProps {
   onToggleMute: () => void;
   onToggleCamera: () => void;
   onSwitchCamera: () => void;
+  turnConfigured?: boolean;
 }
 
 export const CallOverlay: React.FC<CallOverlayProps> = ({
@@ -40,6 +41,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
   onToggleMute,
   onToggleCamera,
   onSwitchCamera,
+  turnConfigured = false,
 }) => {
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -99,8 +101,17 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
     <div
       role="region"
       aria-label="Live Call Controls"
-      className="rounded-2xl border border-white/15 bg-[var(--surface)] p-4 space-y-4"
+      className="glass-panel rounded-2xl p-4 space-y-3 anim-fade-slide"
     >
+      {!turnConfigured && (
+        <div
+          role="note"
+          data-testid="turn-unconfigured-warning"
+          className="rounded-xl border border-[var(--status-wait)]/35 bg-[var(--status-wait)]/10 px-3 py-2 text-[11px] text-[var(--text-primary)]"
+        >
+          সতর্কতা: TURN রিলে চালু নেই — সরাসরি P2P (STUN) মোডে কল চলছে। কঠোর নেটওয়ার্কে কল কানেক্ট নাও হতে পারে। (TURN unconfigured: IP may be visible to peer.)
+        </div>
+      )}
       <audio ref={remoteAudioRef} autoPlay playsInline muted={!speakerLoud} className="hidden" />
 
       {call.status === 'incoming' && (

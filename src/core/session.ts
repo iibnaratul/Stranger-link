@@ -33,7 +33,9 @@ import {
   type NetworkHealthSnapshot,
 } from './networkHealth';
 import { MessageSpamGuard } from './conversationControls';
-import { SessionIcebreakerPicker } from './icebreakers';
+import { SessionIcebreakerPicker, buildSharedInterestIcebreaker } from './icebreakers';
+import { clearChatBackup, saveChatBackup } from './ephemeralBackup';
+import { markReportSubmittedForNextVisit } from './safetyPolicy';
 import {
   getDailyQuestion,
   parseRefParam,
@@ -134,6 +136,8 @@ export interface SessionSnapshot {
   selfSky: SameSkyPayload | null;
   peerSky: SameSkyPayload | null;
   sameSkyLoading: boolean;
+  turnConfigured: boolean;
+  sharedInterests: string[];
 }
 
 const COMPLETED_CHAT_KEY = 'strangerlink_completed_chat_v1';
@@ -386,6 +390,8 @@ export class SessionManager {
       selfSky: null,
       peerSky: null,
       sameSkyLoading: false,
+      turnConfigured: this.state?.turnConfigured ?? hasConfiguredTurnServer(this.iceServers),
+      sharedInterests: [],
     };
   }
 
@@ -863,6 +869,7 @@ export class SessionManager {
           connectionId: msg.connectionId,
           globalStats: msg.stats ?? this.state.globalStats,
           presenceStatus: msg.stats ? 'live' : 'unavailable',
+          turnConfigured: hasConfiguredTurnServer(msg.iceServers),
         };
         this.emit();
         this.sendPresenceRegister(this.tabPresence.getToken());
@@ -910,8 +917,15 @@ export class SessionManager {
         this.transportKind = 'none';
         this.activeResumeToken = msg.resumeToken || '';
         this.spamGuard.reset();
+        const myInterests = (this.lastPreferences?.interests || []).map((i) => i.toLowerCase());
+        const peerInterests = (msg.peerSummary?.interests || []).map((i) => i.toLowerCase());
+        const sharedInterests = myInterests.filter((i) => peerInterests.includes(i));
         const daily = getDailyQuestion();
-        const starters = this.icebreakerPicker.pickThree(Math.random, daily.question);
+        const interestStarter = buildSharedInterestIcebreaker(sharedInterests);
+        const starters = this.icebreakerPicker.pickThree(
+          Math.random,
+          interestStarter || daily.question,
+        );
         this.state = {
           ...this.createEmptySnapshot(),
           connectionId: this.state.connectionId,
@@ -929,6 +943,7 @@ export class SessionManager {
           gameState: createInitialGameState(msg.role === 'initiator'),
           icebreakers: starters,
           rematch: null,
+          sharedInterests,
         };
         this.emit();
 
@@ -1905,7 +1920,18 @@ export class SessionManager {
     await this.sendEncryptedPacket('text', { kind: 'key_rotate', nextEpoch: this.cryptoCtx.epoch });
   }
 
+  saveBackupForRefresh(): void {
+    if (
+      (this.state.lifecycle === 'ACTIVE' || this.state.lifecycle === 'RECONNECTING') &&
+      this.state.roomId &&
+      this.state.messages.length > 0
+    ) {
+      saveChatBackup(this.state.roomId, this.state.peerAlias, this.state.messages);
+    }
+  }
+
   async nextStranger(): Promise<void> {
+    clearChatBackup();
     if (this.state.roomId) {
       this.sendSignal({ type: 'session:leave', roomId: this.state.roomId, reason: 'next' });
     }
@@ -1917,6 +1943,7 @@ export class SessionManager {
   }
 
   blockAndLeave(): void {
+    clearChatBackup();
     if (this.state.peerAnonToken) {
       this.safetyManager.blockPeerToken(this.state.peerAnonToken);
     }
@@ -1928,12 +1955,13 @@ export class SessionManager {
       ...this.createEmptySnapshot(),
       connectionId: this.state.connectionId,
       lifecycle: 'TERMINATED',
-      endedReason: 'Stranger blocked for this session context. You will not be matched again.',
+      endedReason: 'অপরজনকে ব্লক করা হয়েছে — তোমাদের আর কখনো ম্যাচ হবে না।',
     };
     this.emit();
   }
 
   leaveSession(): void {
+    clearChatBackup();
     saveHasCompletedChat();
     this.personalStats = recordPersonalChat();
     const nextCompleted = Math.max(this.state.completedChatsCount, readHasCompletedChat()) + 1;
@@ -1945,13 +1973,14 @@ export class SessionManager {
     this.state = {
       ...this.createEmptySnapshot(),
       lifecycle: 'TERMINATED',
-      endedReason: 'You ended the conversation. Everything was cleared.',
+      endedReason: 'আড্ডা শেষ হয়েছে। সব কথা ও কী মুছে ফেলা হয়েছে।',
       completedChatsCount: nextCompleted,
     };
     this.emit();
   }
 
   panicExit(): void {
+    clearChatBackup();
     this.reportCallState(false);
     if (this.state.roomId) {
       this.sendSignal({ type: 'session:leave', roomId: this.state.roomId, reason: 'panic' });
@@ -2020,8 +2049,9 @@ export class SessionManager {
     });
     const data = await res.json();
     if (!res.ok) {
-      return { ok: false, error: data.error || 'Report submission failed.' };
+      return { ok: false, error: data.error || 'রিপোর্ট পাঠানো যায়নি। আবার চেষ্টা করো।' };
     }
+    markReportSubmittedForNextVisit();
     return { ok: true, reportId: data.reportId, expiresAt: data.expiresAt };
   }
 

@@ -37,10 +37,19 @@ import {
   type LocalAppSettings,
 } from './core/identity';
 import type { PublicAliasCard, PublicFeedPost } from './core/feed';
+import {
+  clearChatBackup,
+  restoreChatBackup,
+  type EphemeralChatBackup,
+} from './core/ephemeralBackup';
+import {
+  dismissReportThankYou,
+  promoteReportThankYouOnVisit,
+} from './core/safetyPolicy';
 import { detectNetworkProfile } from './core/recovery';
 import { SessionManager, type SessionSnapshot } from './core/session';
 import type { SafetySettings, UserPreferences } from './core/types';
-import { MessageCircle, Shield, X } from 'lucide-react';
+import { HeartHandshake, MessageCircle, Shield, X } from 'lucide-react';
 import { BottomNav } from './components/BottomNav';
 import { ChatWorkspace, ConnectionErrorScreen } from './components/ChatWorkspace';
 import { FeedWorkspace } from './components/FeedWorkspace';
@@ -70,6 +79,9 @@ const RulesModal = lazy(() =>
 );
 const AdminModerationModal = lazy(() =>
   import('./components/AdminModerationModal').then((m) => ({ default: m.AdminModerationModal })),
+);
+const WhatsNewModal = lazy(() =>
+  import('./components/WhatsNewModal').then((m) => ({ default: m.WhatsNewModal })),
 );
 
 function maybeNotifyLocal(title: string, body: string): void {
@@ -132,6 +144,11 @@ export default function App() {
   const [showAdmin, setShowAdmin] = useState(false);
   const [showVerify, setShowVerify] = useState(false);
   const [showReport, setShowReport] = useState(false);
+  const [showWhatsNew, setShowWhatsNew] = useState(false);
+  const [showReportThanks, setShowReportThanks] = useState(() => promoteReportThankYouOnVisit());
+  const [restoredBackup, setRestoredBackup] = useState<EphemeralChatBackup | null>(() =>
+    restoreChatBackup(),
+  );
   const [reportTargetPost, setReportTargetPost] = useState<PublicFeedPost | null>(null);
   const [activeAuthorCard, setActiveAuthorCard] = useState<{
     card: PublicAliasCard;
@@ -176,7 +193,8 @@ export default function App() {
     });
     void sessionManager.connectPresence();
     const onUnload = () => {
-      sessionManager.panicExit();
+      // Save text-only snapshot for 2 minutes in tab-scoped sessionStorage (wiped on End/Next/Block/Panic)
+      sessionManager.saveBackupForRefresh();
     };
     window.addEventListener('beforeunload', onUnload);
     return () => {
@@ -283,6 +301,8 @@ export default function App() {
     setShowVerify(false);
     setShowReport(false);
     setReportTargetPost(null);
+    setRestoredBackup(null);
+    clearChatBackup();
     sessionManager.panicExit();
   };
 
@@ -514,6 +534,79 @@ export default function App() {
         onPrimaryStart={handleStartChatting}
       />
 
+      {/* Next-visit report thank-you note (shown ONLY on the visit after submitting a report) */}
+      {showReportThanks && (
+        <div
+          data-testid="report-thank-you-banner"
+          role="status"
+          className="mx-auto max-w-2xl px-3.5 pt-3 anim-fade-slide"
+        >
+          <div className="glass-panel rounded-2xl border border-[var(--status-safe)]/35 px-4 py-3 flex items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2.5">
+              <HeartHandshake className="h-4 w-4 text-[var(--status-safe)] shrink-0" aria-hidden="true" />
+              <p className="text-[var(--text-primary)] leading-relaxed">
+                {locale === 'en'
+                  ? 'Thank you for your previous report — you helped keep this space safe.'
+                  : 'তোমার আগের রিপোর্টের জন্য ধন্যবাদ — প্ল্যাটফর্ম নিরাপদ রাখতে তুমি সাহায্য করেছো।'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                dismissReportThankYou();
+                setShowReportThanks(false);
+              }}
+              aria-label="ধন্যবাদ বার্তা বন্ধ করো"
+              className="rounded-lg bg-[var(--status-safe)]/15 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--status-safe)] shrink-0 cursor-pointer"
+            >
+              {locale === 'en' ? 'OK' : 'ঠিক আছে'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 2-minute accidental refresh backup card (tab-scoped, text-only, auto-expires) */}
+      {restoredBackup && (snapshot.lifecycle === 'IDLE' || snapshot.lifecycle === 'TERMINATED') && (
+        <div
+          data-testid="restored-backup-banner"
+          role="region"
+          aria-label="সাম্প্রতিক চ্যাট ব্যাকআপ"
+          className="mx-auto max-w-2xl px-3.5 pt-3 anim-fade-slide"
+        >
+          <div className="glass-panel rounded-2xl border border-[var(--accent-connection)]/35 p-4 space-y-2.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-semibold text-[var(--text-primary)]">
+                {locale === 'en'
+                  ? 'Recent chat kept for 2 min after refresh'
+                  : 'রিফ্রেশের পর শেষ ২ মিনিটের চ্যাট রাখা হয়েছে'}
+                {restoredBackup.peerAlias ? ` · ${restoredBackup.peerAlias}` : ''}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  clearChatBackup();
+                  setRestoredBackup(null);
+                }}
+                aria-label="ব্যাকআপ মুছে ফেলো"
+                className="rounded-lg bg-[var(--surface-elevated)] px-2.5 py-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                {locale === 'en' ? 'Clear' : 'মুছো'}
+              </button>
+            </div>
+            <div className="max-h-36 overflow-y-auto space-y-1.5 rounded-xl bg-black/20 p-2.5">
+              {restoredBackup.messages.slice(-8).map((m) => (
+                <p key={m.id} className="text-[11px] text-[var(--text-primary)]/90 break-words">
+                  <span className="font-semibold text-[var(--accent-connection)] mr-1.5">
+                    {m.sender === 'self' ? (locale === 'en' ? 'You:' : 'তুমি:') : `${restoredBackup.peerAlias || 'সঙ্গী'}:`}
+                  </span>
+                  {m.text}
+                </p>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* First-visit safety card (shared across chat & feed) */}
       {!firstVisitSafetySeen && (
         <div
@@ -522,7 +615,7 @@ export default function App() {
           aria-label="প্রথমবারের নিরাপত্তা টিপস"
           className="mx-auto max-w-2xl px-3.5 pt-3"
         >
-          <div className="rounded-2xl border border-[var(--accent-connection)]/35 bg-[var(--surface)] px-4 py-3 flex items-start justify-between gap-3 text-xs">
+          <div className="glass-panel rounded-2xl border border-[var(--accent-connection)]/35 px-4 py-3 flex items-start justify-between gap-3 text-xs">
             <div className="flex items-start gap-2.5">
               <Shield className="h-4 w-4 text-[var(--accent-connection)] shrink-0 mt-0.5" aria-hidden="true" />
               <div className="space-y-0.5">
@@ -631,6 +724,7 @@ export default function App() {
                 setReportTargetPost(null);
                 setShowReport(true);
               }}
+              onOpenWhatsNew={() => setShowWhatsNew(true)}
               lowBandwidthMode={safetySettings.lowBandwidthMode}
               endedReason={snapshot.endedReason}
               rematch={snapshot.rematch}
@@ -661,6 +755,8 @@ export default function App() {
                 sessionManager.switchQueueMode(mode);
               }}
               onCancel={() => sessionManager.cancelMatchmaking()}
+              feedPreviewPosts={feedPosts.slice(0, 2)}
+              onOpenFeedTab={() => setActiveTab('feed')}
             />
           )}
 
@@ -762,6 +858,7 @@ export default function App() {
           onOpenRules={() => setShowRules(true)}
           onOpenArchitecture={() => setShowArchitecture(true)}
           onOpenAdmin={() => setShowAdmin(true)}
+          onOpenWhatsNew={() => setShowWhatsNew(true)}
         />
       )}
 
@@ -787,6 +884,7 @@ export default function App() {
         {showArchitecture && <SecurityModelModal onClose={() => setShowArchitecture(false)} />}
         {showRules && <RulesModal onClose={() => setShowRules(false)} />}
         {showAdmin && <AdminModerationModal onClose={() => setShowAdmin(false)} />}
+        {showWhatsNew && <WhatsNewModal locale={locale} onClose={() => setShowWhatsNew(false)} />}
 
         {activeAuthorCard && (
           <PublicAliasModal

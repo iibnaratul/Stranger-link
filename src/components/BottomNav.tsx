@@ -26,7 +26,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     <nav
       aria-label="প্রধান নেভিগেশন"
       data-testid="mobile-bottom-nav"
-      className="fixed bottom-0 inset-x-0 z-30 md:hidden border-t border-[var(--text-primary)]/12 bg-[var(--bg)]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+      className="glass-bar fixed bottom-0 inset-x-0 z-30 md:hidden border-t pb-[env(safe-area-inset-bottom)]"
     >
       <div className="mx-auto grid grid-cols-3 max-w-md">
         {ITEMS.map(({ id, icon: Icon }) => {
@@ -38,10 +38,16 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               onClick={() => onChangeTab(id)}
               data-testid={`nav-tab-${id}`}
               aria-current={active ? 'page' : undefined}
-              className={`relative flex flex-col items-center justify-center gap-0.5 py-2 min-h-[56px] text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)] ${
+              className={`relative flex flex-col items-center justify-center gap-0.5 py-2 min-h-[58px] text-[11px] font-medium cursor-pointer anim-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)] ${
                 active ? 'text-[var(--accent-connection)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 inset-x-6 h-[2px] rounded-full bg-[var(--accent-connection)]"
+                />
+              )}
               <span className="relative inline-flex">
                 <Icon className="h-5 w-5" aria-hidden="true" />
                 {id === 'chat' && hasIncomingHandoff && (

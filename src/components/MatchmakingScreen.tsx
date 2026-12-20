@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Bell, CheckCircle2, Loader2, ShieldCheck, X } from 'lucide-react';
 import { UI_STRINGS, type UiLocale } from '../core/i18n';
-import { getDhakaAddaStatus } from '../core/adda';
+import { getDailyQuestion, getDhakaAddaStatus } from '../core/adda';
+import type { PublicFeedPost } from '../core/feed';
 import { MATCHING_MODES } from '../core/preferences';
 import { playSubtleNotificationChime } from '../core/conversationControls';
 import type {
@@ -33,6 +34,8 @@ interface MatchmakingScreenProps {
   networkHealth?: NetworkHealthSnapshot;
   onSwitchMode: (mode: MatchingMode) => void;
   onCancel: () => void;
+  feedPreviewPosts?: PublicFeedPost[];
+  onOpenFeedTab?: () => void;
 }
 
 const LIFECYCLE_STEPS: Array<{ state: SessionLifecycleState; label: string }> = [
@@ -54,6 +57,8 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
   networkHealth,
   onSwitchMode,
   onCancel,
+  feedPreviewPosts = [],
+  onOpenFeedTab,
 }) => {
   const [elapsedSec, setElapsedSec] = useState(0);
   const [notifyEnabled, setNotifyEnabled] = useState(false);
@@ -61,6 +66,7 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
   const flashTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const strings = UI_STRINGS[locale];
   const addaStatus = getDhakaAddaStatus();
+  const dailyQuestion = getDailyQuestion();
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -115,7 +121,7 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.18 }}
-        className="w-full rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface)] p-5 sm:p-7 space-y-5"
+        className="glass-panel w-full rounded-2xl p-5 sm:p-7 space-y-5 anim-fade-slide"
       >
         {/* Lifecycle Stepper */}
         <div className="grid grid-cols-4 gap-2 text-center">
@@ -143,15 +149,26 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
 
         {/* Center Signal Visual */}
         <div className="flex flex-col items-center text-center space-y-2.5 py-2">
-          <div className="relative flex h-16 w-16 items-center justify-center rounded-full border border-[var(--accent-connection)]/35 bg-[var(--accent-connection)]/10">
+          <div
+            className={`relative flex h-16 w-16 items-center justify-center rounded-full border border-[var(--accent-connection)]/35 bg-[var(--accent-connection)]/10 ${
+              lifecycle === 'MATCH_FOUND' || lifecycle === 'NEGOTIATING' ? 'anim-ring-ripple' : ''
+            }`}
+          >
             {lifecycle === 'ENCRYPTION_READY' ? (
-              <ShieldCheck className="h-8 w-8 text-[var(--accent-connection)]" aria-hidden="true" />
+              <ShieldCheck className="h-8 w-8 text-[var(--status-safe)]" aria-hidden="true" />
             ) : lifecycle === 'MATCH_FOUND' || lifecycle === 'NEGOTIATING' ? (
               <CheckCircle2 className="h-8 w-8 text-[var(--accent-connection)]" aria-hidden="true" />
             ) : (
               <Loader2 className="h-8 w-8 text-[var(--accent-connection)] animate-spin" aria-hidden="true" />
             )}
           </div>
+          {lifecycle === 'WAITING' && (
+            <div className="inline-flex items-center gap-1.5" aria-hidden="true">
+              <span className="h-2 w-2 rounded-full bg-[var(--accent-live)] anim-breathe" />
+              <span className="h-2 w-2 rounded-full bg-[var(--accent-connection)] anim-breathe" />
+              <span className="h-2 w-2 rounded-full bg-[var(--accent-live)] anim-breathe" />
+            </div>
+          )}
 
           <h2 className="font-display text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
             {lifecycle === 'WAITING' && strings.waitingTitle}
@@ -252,6 +269,51 @@ export const MatchmakingScreen: React.FC<MatchmakingScreenProps> = ({
 
         {/* Rotating Solo mini-games / riddles / icebreaker previews */}
         {lifecycle === 'WAITING' && <SoloWaitingGame locale={locale} />}
+
+        {/* Empty queue companion: Today's Question + Adda Countdown + ছায়া Preview */}
+        {lifecycle === 'WAITING' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left" data-testid="empty-queue-preview">
+            <div className="glass-card rounded-xl p-3 space-y-1">
+              <p className="text-[11px] font-semibold text-[var(--accent-connection)]">আজকের প্রশ্ন</p>
+              <p className="text-xs text-[var(--text-primary)] leading-relaxed">“{dailyQuestion.question}”</p>
+            </div>
+            <div
+              className={`glass-card rounded-xl p-3 space-y-1 ${
+                addaStatus.isActive || addaStatus.countdownSec <= 1800 ? 'anim-adda-glow' : ''
+              }`}
+            >
+              <p className="text-[11px] font-semibold text-[var(--accent-connection)]">আড্ডার সময় (২২:০০ BD)</p>
+              <p className="font-mono-tabular text-base font-semibold text-[var(--text-primary)]">
+                {addaStatus.formattedCountdown}
+              </p>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                {addaStatus.isActive ? 'আড্ডা চলছে 🔥' : 'রাত ১০টায় সবাই একসাথে'}
+              </p>
+            </div>
+            {feedPreviewPosts.length > 0 && (
+              <div className="glass-card rounded-xl p-3 space-y-1.5 sm:col-span-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold text-[var(--accent-connection)]">ছায়া ফিড থেকে</p>
+                  {onOpenFeedTab && (
+                    <button
+                      type="button"
+                      onClick={onOpenFeedTab}
+                      className="text-[11px] text-[var(--text-muted)] underline hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      সব দেখো
+                    </button>
+                  )}
+                </div>
+                {feedPreviewPosts.slice(0, 2).map((post) => (
+                  <p key={post.id} className="text-xs text-[var(--text-secondary)] truncate">
+                    <span className="font-semibold text-[var(--accent-connection)] mr-1">{post.alias}:</span>
+                    {post.text}
+                  </p>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Quick Matching Modes */}
         {lifecycle === 'WAITING' && (

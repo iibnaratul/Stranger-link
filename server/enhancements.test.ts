@@ -106,10 +106,15 @@ test('Mutual rematch reconnects same pair within 60s and aggregate counters stay
     assert.ok(endA?.rematchId && endA?.rematchToken);
     assert.ok(endB?.rematchId && endB?.rematchToken);
 
-    // Mutual rematch within window creates fresh room
+    // Mutual rematch within window: single tap stays SILENT to peer B, waiting only to peer A
     wsA.send(JSON.stringify({ type: 'session:rematch_request', rematchId: endA.rematchId, rematchToken: endA.rematchToken }));
     await new Promise((r) => setTimeout(r, 80));
-    assert.ok(msgsB.some((m) => m.type === 'session:rematch_status' && m.status === 'peer_requested'));
+    assert.ok(msgsA.some((m) => m.type === 'session:rematch_status' && m.status === 'waiting'));
+    assert.equal(
+      msgsB.some((m) => m.type === 'session:rematch_status'),
+      false,
+      'Single rematch tap must remain completely silent to the other peer',
+    );
 
     wsB.send(JSON.stringify({ type: 'session:rematch_request', rematchId: endB.rematchId, rematchToken: endB.rematchToken }));
     await new Promise((r) => setTimeout(r, 120));

@@ -25,12 +25,12 @@ export const LiveOnlineCounter: React.FC<LiveOnlineCounterProps> = memo(
           role="status"
           aria-live="polite"
           data-testid="live-online-counter"
-          className="inline-flex items-center gap-2.5 rounded-full border border-[var(--text-primary)]/12 bg-[var(--surface)] px-4 py-2"
+          className="glass-panel inline-flex items-center gap-2.5 rounded-full px-4 py-2"
         >
           <span
             aria-hidden="true"
             className={`h-2 w-2 rounded-full shrink-0 ${
-              wakingUp || status === 'connecting' ? 'bg-[var(--accent-connection)] animate-pulse' : 'bg-[var(--text-muted)]'
+              wakingUp || status === 'connecting' ? 'bg-[var(--status-wait)] animate-pulse' : 'bg-[var(--text-muted)]'
             }`}
           />
           <span className="text-xs font-medium text-[var(--text-muted)]">
@@ -50,16 +50,16 @@ export const LiveOnlineCounter: React.FC<LiveOnlineCounterProps> = memo(
         data-testid="live-online-counter"
         className="flex flex-col items-center gap-2"
       >
-        <div className="inline-flex items-center gap-2.5 rounded-full border border-[var(--accent-connection)]/35 bg-[var(--surface)] px-4 py-2">
+        <div className="glass-panel inline-flex items-center gap-2.5 rounded-full border-[var(--accent-live)]/35 px-4 py-2">
           <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
             {!prefersReducedMotion && (
               <motion.span
-                className="absolute inline-flex h-full w-full rounded-full bg-[var(--accent-connection)] opacity-60"
+                className="absolute inline-flex h-full w-full rounded-full bg-[var(--accent-live)] opacity-60"
                 animate={{ scale: [1, 1.9, 1], opacity: [0.6, 0, 0.6] }}
                 transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
               />
             )}
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[var(--accent-connection)]" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[var(--accent-live)]" />
           </span>
 
           <div className="flex items-baseline gap-1.5">

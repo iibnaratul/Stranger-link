@@ -71,6 +71,8 @@ export const MATCHING_MODES: Array<{ value: MatchingMode; label: string; hint: s
   { value: 'game_mode', label: 'Game mode', hint: 'Peers ready for mini-games' },
 ];
 
+export const MAX_INTERESTS = 6;
+
 export const SUGGESTED_INTERESTS = [
   'music',
   'technology',
@@ -85,6 +87,21 @@ export const SUGGESTED_INTERESTS = [
   'cricket',
   'food',
 ];
+
+export const INTEREST_LABELS_BN: Record<string, string> = {
+  music: 'গান',
+  technology: 'প্রযুক্তি',
+  books: 'বই',
+  philosophy: 'দর্শন',
+  movies: 'সিনেমা',
+  coding: 'কোডিং',
+  travel: 'ভ্রমণ',
+  gaming: 'গেমিং',
+  art: 'আর্ট',
+  'late-night thoughts': 'রাতজাগা চিন্তা',
+  cricket: 'ক্রিকেট',
+  food: 'খাবার',
+};
 
 export const REGION_OPTIONS = [
   'South Asia',

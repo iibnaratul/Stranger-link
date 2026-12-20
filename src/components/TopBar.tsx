@@ -39,7 +39,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   const strings = UI_STRINGS[locale];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--text-primary)]/10 bg-[var(--bg)]/92 backdrop-blur-md">
+    <header className="glass-bar sticky top-0 z-30 border-b">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 sm:gap-6 px-3 sm:px-6">
         <button
           type="button"
@@ -124,7 +124,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 onChangeTab('chat');
                 onPrimaryStart();
               }}
-              className="hidden sm:inline-flex items-center rounded-lg bg-[var(--accent-connection)] px-3.5 py-2 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-connection-hover)] transition-colors whitespace-nowrap shrink-0 min-h-[36px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)]"
+              className="hidden sm:inline-flex items-center rounded-xl bg-[var(--accent-connection)] px-4 py-2 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-connection-hover)] transition-colors whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer anim-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)]"
             >
               {strings.startCta}
             </button>

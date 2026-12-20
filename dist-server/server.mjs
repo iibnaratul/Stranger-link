@@ -99,37 +99,98 @@ var BANGLA_DIGIT_MAP = {
 function normalizeBanglaDigits(input) {
   return (input || "").replace(/[০-৯]/g, (ch) => BANGLA_DIGIT_MAP[ch] ?? ch);
 }
-var EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
-var BD_MOBILE_OR_BKASH_RE = /(?:\+?880[\s\-()]?1[3-9]\d{2}[\s\-()]?\d{6}|\b01[3-9](?:[\s\-]?\d){8}\b)/;
-var GENERIC_PHONE_RE = /(?:\+?\d[\d\s\-()]{7,}\d)/;
-var BKASH_KEYWORD_RE = /\b(bkash|b-kash|nagad|rocket|বিকাশ|নগদ|রকেট)\b/i;
-var SOCIAL_LINK_RE = /(?:https?:\/\/)?(?:www\.|m\.|mbasic\.)?(?:facebook\.com|fb\.com|fb\.me|instagram\.com|instagr\.am)\/\S+/i;
-var URL_RE = /(?:https?:\/\/|www\.)\S+/i;
+var WORD_DIGITS = {
+  zero: "0",
+  oh: "0",
+  one: "1",
+  two: "2",
+  three: "3",
+  four: "4",
+  five: "5",
+  six: "6",
+  seven: "7",
+  eight: "8",
+  nine: "9",
+  shunno: "0",
+  shunyo: "0",
+  ek: "1",
+  dui: "2",
+  tin: "3",
+  char: "4",
+  pach: "5",
+  choy: "6",
+  shat: "7",
+  aat: "8",
+  noy: "9",
+  "\u09B6\u09C2\u09A8\u09CD\u09AF": "0",
+  "\u098F\u0995": "1",
+  "\u09A6\u09C1\u0987": "2",
+  "\u09A4\u09BF\u09A8": "3",
+  "\u099A\u09BE\u09B0": "4",
+  "\u09AA\u09BE\u0981\u099A": "5",
+  "\u099B\u09AF\u09BC": "6",
+  "\u09B8\u09BE\u09A4": "7",
+  "\u0986\u099F": "8",
+  "\u09A8\u09AF\u09BC": "9"
+};
+function collapseSpokenDigits(input) {
+  const tokens = normalizeBanglaDigits(input).toLowerCase().split(/[\s,.\-_/()]+/);
+  let run = "";
+  let bestRun = "";
+  for (const raw of tokens) {
+    const t = raw.trim();
+    if (/^\d+$/.test(t)) {
+      run += t;
+    } else if (WORD_DIGITS[t]) {
+      run += WORD_DIGITS[t];
+    } else {
+      if (run.length > bestRun.length) bestRun = run;
+      run = "";
+    }
+  }
+  if (run.length > bestRun.length) bestRun = run;
+  return bestRun;
+}
+var EMAIL_RE = /[a-zA-Z0-9._%+-]+\s?(?:@|\(at\)|\bat\b)\s?[a-zA-Z0-9.-]+\s?(?:\.|\bdot\b)\s?[a-zA-Z]{2,}/i;
+var BD_MOBILE_OR_BKASH_RE = /(?:\+?880[\s\-().]*1[3-9](?:[\s\-().]*\d){8}|\b0[\s\-().]*1[\s\-().]*[3-9](?:[\s\-().]*\d){8}\b)/;
+var GENERIC_PHONE_RE = /(?:\+?\d[\d\s\-().]{8,}\d)/;
+var BKASH_KEYWORD_RE = /(?:\b(?:bkash|b-kash|nagad|rocket)\b|(?:^|[\s.,;:!?()\-])(?:বিকাশ|নগদ|রকেট)(?=$|[\s.,;:!?()\-]))/i;
+var SOCIAL_LINK_RE = /(?:https?:\/\/)?(?:www\.|m\.|mbasic\.)?(?:facebook\.com|fb\.com|fb\.me|instagram\.com|instagr\.am|t\.me|wa\.me|snapchat\.com|tiktok\.com|twitter\.com|x\.com|linkedin\.com)\/\S+/i;
+var SOCIAL_HANDLE_OR_ASK_RE = /(?:\b(?:my|your|ur)\s+(?:fb|facebook|insta|instagram|ig|wa|whatsapp|tg|telegram|snap|snapchat|imo|email|gmail|num|number|id)\b|\b(?:give|send|share|drop|dm|add)\s+(?:me\s+)?(?:your\s+|ur\s+)?(?:fb|facebook|insta|instagram|ig|wa|whatsapp|tg|telegram|snap|snapchat|imo|email|gmail|phone|num|number|id|link)\b|\b(?:fb|facebook|insta|instagram|ig|whatsapp|wa|telegram|tg|snapchat|imo)(?:\s+(?:id|link|number|num|handle|username|dao|de|dite|dewa|lagbe|ache|ta|te)\b|\s*[:=-]\s*@?[a-z0-9._-]{3,})|(?:ফেসবুক|এফবি|ইনস্টা|ইনস্টাগ্রাম|হোয়াটসঅ্যাপ|ইমো|টেলিগ্রাম|জিমেইল|ইমেইল|ফোন\s*নম্বর|নাম্বার|আইডি)\s*(?:দাও|দে|দেবে|দিতে|বলি|পাঠাও|আছে|কী|কি|লাগবে|শেয়ার))/i;
+var BARE_EMAIL_HINT_RE = /\b[a-z0-9._%+-]+\s*(?:gmail|yahoo|hotmail|outlook)\s*(?:dot|\.)\s*com\b/i;
+var URL_RE = /(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:com|net|org|io|me|bd|xyz|app|link|info|ly)\/\S*/i;
 var ADDRESS_RE = /(?:\b(?:house|flat|apt|apartment|road|rd|sector|block|lane|thana|upazila|district|zip\s*code|postal\s*code)\b[\s:#.,-]*[\w\d/-]+|(?:বাসা|ফ্ল্যাট|রোড|সেক্টর|থানা|জেলা|গ্রাম|ডাকঘর)\s*[:#\-]?\s*[\u0980-\u09FF\w\d]+|ব্লক\s*(?:[:#\-]\s*[\u0980-\u09FF\w\d]+|[A-Za-z0-9০-৯]{1,3}(?:\s|$)))/i;
 function detectPersonalInfoBeforeSend(text) {
   const sample = (text || "").trim();
   if (!sample) return { detected: false, reasons: [] };
   const normalized = normalizeBanglaDigits(sample);
   const reasons = [];
-  if (EMAIL_RE.test(sample)) reasons.push("email address");
+  if (EMAIL_RE.test(sample) || BARE_EMAIL_HINT_RE.test(sample)) {
+    reasons.push("\u0987\u09AE\u09C7\u0987\u09B2 / email");
+  }
+  const spokenDigits = collapseSpokenDigits(sample);
+  const hasSpokenPhone = /^01[3-9]\d{8}$/.test(spokenDigits) || /^8801[3-9]\d{8}$/.test(spokenDigits) || spokenDigits.length >= 10;
   const hasBdMobile = BD_MOBILE_OR_BKASH_RE.test(normalized);
   const hasBkashHint = BKASH_KEYWORD_RE.test(sample);
-  if (hasBdMobile && hasBkashHint) {
-    reasons.push("bKash / mobile wallet number");
-  } else if (hasBdMobile) {
-    reasons.push("phone / bKash number");
+  if ((hasBdMobile || hasSpokenPhone) && hasBkashHint) {
+    reasons.push("\u09AC\u09BF\u0995\u09BE\u09B6/\u09A8\u0997\u09A6 (bKash/Nagad)");
+  } else if (hasBdMobile || hasSpokenPhone) {
+    reasons.push("\u09AB\u09CB\u09A8 \u09A8\u09AE\u09CD\u09AC\u09B0 / phone");
   } else if (GENERIC_PHONE_RE.test(normalized)) {
-    reasons.push("phone number");
+    reasons.push("\u09AB\u09CB\u09A8 \u09A8\u09AE\u09CD\u09AC\u09B0 / phone");
   } else if (hasBkashHint && /\d{4,}/.test(normalized)) {
-    reasons.push("bKash / wallet number");
+    reasons.push("\u09AC\u09BF\u0995\u09BE\u09B6/\u09A8\u0997\u09A6 (bKash/Nagad)");
   }
   if (SOCIAL_LINK_RE.test(sample)) {
-    reasons.push("Facebook / Instagram link");
+    reasons.push("FB/IG/\u09B8\u09CB\u09B6\u09CD\u09AF\u09BE\u09B2 \u09B2\u09BF\u0982\u0995");
   } else if (URL_RE.test(sample)) {
-    reasons.push("external link");
+    reasons.push("\u09AC\u09BE\u0987\u09B0\u09C7\u09B0 \u09B2\u09BF\u0982\u0995 / URL");
+  }
+  if (SOCIAL_HANDLE_OR_ASK_RE.test(sample) && !reasons.includes("FB/IG/\u09B8\u09CB\u09B6\u09CD\u09AF\u09BE\u09B2 \u09B2\u09BF\u0982\u0995")) {
+    reasons.push("\u09B8\u09CB\u09B6\u09CD\u09AF\u09BE\u09B2 \u0986\u0987\u09A1\u09BF \u09AC\u09BE \u09AF\u09CB\u0997\u09BE\u09AF\u09CB\u0997 \u09A4\u09A5\u09CD\u09AF \u099A\u09BE\u0993\u09AF\u09BC\u09BE/\u09A6\u09C7\u0993\u09AF\u09BC\u09BE");
   }
   if (ADDRESS_RE.test(sample)) {
-    reasons.push("home address");
+    reasons.push("\u09AC\u09BE\u09B8\u09BE\u09B0 \u09A0\u09BF\u0995\u09BE\u09A8\u09BE / address");
   }
   return {
     detected: reasons.length > 0,
@@ -1341,9 +1402,9 @@ var MOOD_AFFINITY = {
   Lonely: ["Lonely", "Thoughtful", "Relaxed", "Sad"]
 };
 function getRelaxationStage(waitMs) {
-  if (waitMs >= 25e3) return 3;
-  if (waitMs >= 15e3) return 2;
-  if (waitMs >= 7e3) return 1;
+  if (waitMs >= 2e4) return 3;
+  if (waitMs >= 12e3) return 2;
+  if (waitMs >= 8e3) return 1;
   return 0;
 }
 function sanitizePreferences(raw) {
@@ -1351,7 +1412,7 @@ function sanitizePreferences(raw) {
   if (raw.ageConfirmed18Plus !== true) return null;
   const validAges = ["18-24", "25-34", "35-44", "45+"];
   if (!validAges.includes(raw.ageBracket)) return null;
-  const interests = Array.isArray(raw.interests) ? raw.interests.filter((i) => typeof i === "string").map((i) => i.trim().toLowerCase().slice(0, 24)).filter((i) => i.length > 0).slice(0, 5) : [];
+  const interests = Array.isArray(raw.interests) ? raw.interests.filter((i) => typeof i === "string").map((i) => i.trim().toLowerCase().slice(0, 24)).filter((i) => i.length > 0).slice(0, 6) : [];
   return {
     ...raw,
     countryCode: typeof raw.countryCode === "string" ? raw.countryCode.trim().toUpperCase().slice(0, 4) : "",
@@ -1429,10 +1490,10 @@ function computeCompatibility(a, b, now = Date.now()) {
     (item) => b.preferences.interests.includes(item)
   );
   if (sharedInterests.length > 0) {
-    score += Math.min(8, sharedInterests.length * 4);
-    reasons.push(`Shared interest: ${sharedInterests.slice(0, 2).join(", ")}`);
+    score += Math.min(24, sharedInterests.length * 8);
+    reasons.push(`Shared interest: ${sharedInterests.slice(0, 3).join(", ")}`);
   }
-  if (a.preferences.matchingMode === "same_interest" && sharedInterests.length === 0 && stage < 2) {
+  if (a.preferences.matchingMode === "same_interest" && sharedInterests.length === 0 && stage < 1) {
     return { compatible: false, score: 0, reasons: [] };
   }
   const minThreshold = stage === 0 ? 45 : stage === 1 ? 30 : stage === 2 ? 10 : 1;
@@ -1474,7 +1535,7 @@ function buildPeerSummary(prefs) {
     feeling: prefs.feeling,
     intention: prefs.intention,
     language: prefs.language,
-    interests: prefs.interests.slice(0, 5),
+    interests: prefs.interests.slice(0, 6),
     regionLabel
   };
 }
@@ -2827,10 +2888,6 @@ var SignalingService = class {
     requester.connId = ctx.id;
     if (!other.requested) {
       this.send(ctx.ws, { type: "session:rematch_status", rematchId, status: "waiting" });
-      const otherConn = this.connections.get(other.connId);
-      if (otherConn) {
-        this.send(otherConn.ws, { type: "session:rematch_status", rematchId, status: "peer_requested" });
-      }
       return;
     }
     this.pendingRematches.delete(rematchId);

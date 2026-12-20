@@ -39,9 +39,9 @@ const MOOD_AFFINITY: Record<MoodOption, MoodOption[]> = {
 };
 
 export function getRelaxationStage(waitMs: number): 0 | 1 | 2 | 3 {
-  if (waitMs >= 25_000) return 3;
-  if (waitMs >= 15_000) return 2;
-  if (waitMs >= 7_000) return 1;
+  if (waitMs >= 20_000) return 3;
+  if (waitMs >= 12_000) return 2;
+  if (waitMs >= 8_000) return 1;
   return 0;
 }
 
@@ -56,7 +56,7 @@ export function sanitizePreferences(raw: UserPreferences): UserPreferences | nul
         .filter((i): i is string => typeof i === 'string')
         .map((i) => i.trim().toLowerCase().slice(0, 24))
         .filter((i) => i.length > 0)
-        .slice(0, 5)
+        .slice(0, 6)
     : [];
 
   return {
@@ -158,20 +158,20 @@ export function computeCompatibility(
   score += locMatch.points;
   if (locMatch.reason) reasons.push(locMatch.reason);
 
-  // 6. Optional interests (max 8 pts)
+  // 6. Interests (strong priority: same-interest first, 8s fallback random)
   const sharedInterests = a.preferences.interests.filter((item) =>
     b.preferences.interests.includes(item),
   );
   if (sharedInterests.length > 0) {
-    score += Math.min(8, sharedInterests.length * 4);
-    reasons.push(`Shared interest: ${sharedInterests.slice(0, 2).join(', ')}`);
+    score += Math.min(24, sharedInterests.length * 8);
+    reasons.push(`Shared interest: ${sharedInterests.slice(0, 3).join(', ')}`);
   }
 
-  // Mode bonuses
+  // Prefer same-interest first for 8 seconds before falling back to random
   if (
     a.preferences.matchingMode === 'same_interest' &&
     sharedInterests.length === 0 &&
-    stage < 2
+    stage < 1
   ) {
     return { compatible: false, score: 0, reasons: [] };
   }
@@ -231,7 +231,7 @@ export function buildPeerSummary(prefs: UserPreferences): PeerPublicSummary {
     feeling: prefs.feeling,
     intention: prefs.intention,
     language: prefs.language,
-    interests: prefs.interests.slice(0, 5),
+    interests: prefs.interests.slice(0, 6),
     regionLabel,
   };
 }

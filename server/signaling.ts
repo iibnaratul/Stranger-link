@@ -1161,11 +1161,9 @@ export class SignalingService {
     requester.connId = ctx.id;
 
     if (!other.requested) {
+      // Single-tap privacy rule: notify only the requester ("waiting"); keep silent for the other peer
+      // until both tap within the 60s window.
       this.send(ctx.ws, { type: 'session:rematch_status', rematchId, status: 'waiting' });
-      const otherConn = this.connections.get(other.connId);
-      if (otherConn) {
-        this.send(otherConn.ws, { type: 'session:rematch_status', rematchId, status: 'peer_requested' });
-      }
       return;
     }
 

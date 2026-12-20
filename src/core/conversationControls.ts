@@ -33,13 +33,70 @@ export function normalizeBanglaDigits(input: string): string {
   return (input || '').replace(/[০-৯]/g, (ch) => BANGLA_DIGIT_MAP[ch] ?? ch);
 }
 
-const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
-const BD_MOBILE_OR_BKASH_RE = /(?:\+?880[\s\-()]?1[3-9]\d{2}[\s\-()]?\d{6}|\b01[3-9](?:[\s\-]?\d){8}\b)/;
-const GENERIC_PHONE_RE = /(?:\+?\d[\d\s\-()]{7,}\d)/;
-const BKASH_KEYWORD_RE = /\b(bkash|b-kash|nagad|rocket|বিকাশ|নগদ|রকেট)\b/i;
+const WORD_DIGITS: Record<string, string> = {
+  zero: '0',
+  oh: '0',
+  one: '1',
+  two: '2',
+  three: '3',
+  four: '4',
+  five: '5',
+  six: '6',
+  seven: '7',
+  eight: '8',
+  nine: '9',
+  shunno: '0',
+  shunyo: '0',
+  ek: '1',
+  dui: '2',
+  tin: '3',
+  char: '4',
+  pach: '5',
+  choy: '6',
+  shat: '7',
+  aat: '8',
+  noy: '9',
+  'শূন্য': '0',
+  'এক': '1',
+  'দুই': '2',
+  'তিন': '3',
+  'চার': '4',
+  'পাঁচ': '5',
+  'ছয়': '6',
+  'সাত': '7',
+  'আট': '8',
+  'নয়': '9',
+};
+
+function collapseSpokenDigits(input: string): string {
+  const tokens = normalizeBanglaDigits(input).toLowerCase().split(/[\s,.\-_/()]+/);
+  let run = '';
+  let bestRun = '';
+  for (const raw of tokens) {
+    const t = raw.trim();
+    if (/^\d+$/.test(t)) {
+      run += t;
+    } else if (WORD_DIGITS[t]) {
+      run += WORD_DIGITS[t];
+    } else {
+      if (run.length > bestRun.length) bestRun = run;
+      run = '';
+    }
+  }
+  if (run.length > bestRun.length) bestRun = run;
+  return bestRun;
+}
+
+const EMAIL_RE = /[a-zA-Z0-9._%+-]+\s?(?:@|\(at\)|\bat\b)\s?[a-zA-Z0-9.-]+\s?(?:\.|\bdot\b)\s?[a-zA-Z]{2,}/i;
+const BD_MOBILE_OR_BKASH_RE = /(?:\+?880[\s\-().]*1[3-9](?:[\s\-().]*\d){8}|\b0[\s\-().]*1[\s\-().]*[3-9](?:[\s\-().]*\d){8}\b)/;
+const GENERIC_PHONE_RE = /(?:\+?\d[\d\s\-().]{8,}\d)/;
+const BKASH_KEYWORD_RE = /(?:\b(?:bkash|b-kash|nagad|rocket)\b|(?:^|[\s.,;:!?()\-])(?:বিকাশ|নগদ|রকেট)(?=$|[\s.,;:!?()\-]))/i;
 const SOCIAL_LINK_RE =
-  /(?:https?:\/\/)?(?:www\.|m\.|mbasic\.)?(?:facebook\.com|fb\.com|fb\.me|instagram\.com|instagr\.am)\/\S+/i;
-const URL_RE = /(?:https?:\/\/|www\.)\S+/i;
+  /(?:https?:\/\/)?(?:www\.|m\.|mbasic\.)?(?:facebook\.com|fb\.com|fb\.me|instagram\.com|instagr\.am|t\.me|wa\.me|snapchat\.com|tiktok\.com|twitter\.com|x\.com|linkedin\.com)\/\S+/i;
+const SOCIAL_HANDLE_OR_ASK_RE =
+  /(?:\b(?:my|your|ur)\s+(?:fb|facebook|insta|instagram|ig|wa|whatsapp|tg|telegram|snap|snapchat|imo|email|gmail|num|number|id)\b|\b(?:give|send|share|drop|dm|add)\s+(?:me\s+)?(?:your\s+|ur\s+)?(?:fb|facebook|insta|instagram|ig|wa|whatsapp|tg|telegram|snap|snapchat|imo|email|gmail|phone|num|number|id|link)\b|\b(?:fb|facebook|insta|instagram|ig|whatsapp|wa|telegram|tg|snapchat|imo)(?:\s+(?:id|link|number|num|handle|username|dao|de|dite|dewa|lagbe|ache|ta|te)\b|\s*[:=-]\s*@?[a-z0-9._-]{3,})|(?:ফেসবুক|এফবি|ইনস্টা|ইনস্টাগ্রাম|হোয়াটসঅ্যাপ|ইমো|টেলিগ্রাম|জিমেইল|ইমেইল|ফোন\s*নম্বর|নাম্বার|আইডি)\s*(?:দাও|দে|দেবে|দিতে|বলি|পাঠাও|আছে|কী|কি|লাগবে|শেয়ার))/i;
+const BARE_EMAIL_HINT_RE = /\b[a-z0-9._%+-]+\s*(?:gmail|yahoo|hotmail|outlook)\s*(?:dot|\.)\s*com\b/i;
+const URL_RE = /(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:com|net|org|io|me|bd|xyz|app|link|info|ly)\/\S*/i;
 const ADDRESS_RE =
   /(?:\b(?:house|flat|apt|apartment|road|rd|sector|block|lane|thana|upazila|district|zip\s*code|postal\s*code)\b[\s:#.,-]*[\w\d/-]+|(?:বাসা|ফ্ল্যাট|রোড|সেক্টর|থানা|জেলা|গ্রাম|ডাকঘর)\s*[:#\-]?\s*[\u0980-\u09FF\w\d]+|ব্লক\s*(?:[:#\-]\s*[\u0980-\u09FF\w\d]+|[A-Za-z0-9০-৯]{1,3}(?:\s|$)))/i;
 
@@ -50,28 +107,40 @@ export function detectPersonalInfoBeforeSend(text: string): PersonalInfoWarning 
   const normalized = normalizeBanglaDigits(sample);
   const reasons: string[] = [];
 
-  if (EMAIL_RE.test(sample)) reasons.push('email address');
+  if (EMAIL_RE.test(sample) || BARE_EMAIL_HINT_RE.test(sample)) {
+    reasons.push('ইমেইল / email');
+  }
+
+  const spokenDigits = collapseSpokenDigits(sample);
+  const hasSpokenPhone =
+    /^01[3-9]\d{8}$/.test(spokenDigits) ||
+    /^8801[3-9]\d{8}$/.test(spokenDigits) ||
+    spokenDigits.length >= 10;
 
   const hasBdMobile = BD_MOBILE_OR_BKASH_RE.test(normalized);
   const hasBkashHint = BKASH_KEYWORD_RE.test(sample);
-  if (hasBdMobile && hasBkashHint) {
-    reasons.push('bKash / mobile wallet number');
-  } else if (hasBdMobile) {
-    reasons.push('phone / bKash number');
+  if ((hasBdMobile || hasSpokenPhone) && hasBkashHint) {
+    reasons.push('বিকাশ/নগদ (bKash/Nagad)');
+  } else if (hasBdMobile || hasSpokenPhone) {
+    reasons.push('ফোন নম্বর / phone');
   } else if (GENERIC_PHONE_RE.test(normalized)) {
-    reasons.push('phone number');
+    reasons.push('ফোন নম্বর / phone');
   } else if (hasBkashHint && /\d{4,}/.test(normalized)) {
-    reasons.push('bKash / wallet number');
+    reasons.push('বিকাশ/নগদ (bKash/Nagad)');
   }
 
   if (SOCIAL_LINK_RE.test(sample)) {
-    reasons.push('Facebook / Instagram link');
+    reasons.push('FB/IG/সোশ্যাল লিংক');
   } else if (URL_RE.test(sample)) {
-    reasons.push('external link');
+    reasons.push('বাইরের লিংক / URL');
+  }
+
+  if (SOCIAL_HANDLE_OR_ASK_RE.test(sample) && !reasons.includes('FB/IG/সোশ্যাল লিংক')) {
+    reasons.push('সোশ্যাল আইডি বা যোগাযোগ তথ্য চাওয়া/দেওয়া');
   }
 
   if (ADDRESS_RE.test(sample)) {
-    reasons.push('home address');
+    reasons.push('বাসার ঠিকানা / address');
   }
 
   return {

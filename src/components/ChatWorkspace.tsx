@@ -41,6 +41,13 @@ import {
   formatElapsedTime,
   playSubtleNotificationChime,
 } from '../core/conversationControls';
+import { moderateText } from '../core/moderation';
+import { INTEREST_LABELS_BN } from '../core/preferences';
+import {
+  formatBanCountdownBn,
+  getActiveBanRemainingSec,
+  recordSafetySlip,
+} from '../core/safetyPolicy';
 import { CallOverlay } from './CallOverlay';
 import { NetworkHealthIndicator } from './NetworkHealthIndicator';
 import { StoryBuilderModal } from './StoryBuilderModal';
@@ -137,6 +144,8 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   const [reminderDismissed, setReminderDismissed] = useState(false);
   const [sessionElapsedSec, setSessionElapsedSec] = useState(0);
   const [confirmAction, setConfirmAction] = useState<'next' | 'end' | null>(null);
+  const [safetyNotice, setSafetyNotice] = useState<{ action: 'warning' | 'ban'; message: string } | null>(null);
+  const [banRemainingSec, setBanRemainingSec] = useState<number>(() => getActiveBanRemainingSec());
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingSentRef = useRef<number>(0);
   const listEndRef = useRef<HTMLDivElement | null>(null);
@@ -144,6 +153,14 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   const strings = UI_STRINGS[locale];
 
   const piiWarning = useMemo(() => detectPersonalInfoBeforeSend(draft), [draft]);
+
+  useEffect(() => {
+    if (banRemainingSec <= 0) return;
+    const id = setInterval(() => {
+      setBanRemainingSec(getActiveBanRemainingSec());
+    }, 1000);
+    return () => clearInterval(id);
+  }, [banRemainingSec]);
 
   useEffect(() => {
     const started = Date.now();
@@ -198,7 +215,39 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!draft.trim() || snapshot.spamCooldownSec > 0) return;
+    const trimmed = draft.trim();
+    if (!trimmed || snapshot.spamCooldownSec > 0) return;
+
+    const activeBan = getActiveBanRemainingSec();
+    if (activeBan > 0) {
+      setBanRemainingSec(activeBan);
+      setSafetyNotice({
+        action: 'ban',
+        message:
+          locale === 'en'
+            ? `Sending paused for ${formatBanCountdownBn(activeBan)} due to repeated safety slips.`
+            : `সাময়িক বিরতি চলছে (${formatBanCountdownBn(activeBan)})। বিরতি শেষ হলে আবার মেসেজ পাঠাতে পারবে।`,
+      });
+      return;
+    }
+
+    const modResult = moderateText(trimmed, 'strict');
+    if (modResult.severity === 'critical') {
+      const slip = recordSafetySlip('serious', trimmed, modResult.categories.join(', '));
+      setSafetyNotice({ action: slip.action, message: locale === 'en' ? slip.messageEn : slip.messageBn });
+      setBanRemainingSec(slip.cooldownSec);
+      return;
+    }
+
+    const pii = detectPersonalInfoBeforeSend(trimmed);
+    if (pii.detected) {
+      const slip = recordSafetySlip('minor', trimmed, pii.reasons.join(', '));
+      setSafetyNotice({ action: slip.action, message: locale === 'en' ? slip.messageEn : slip.messageBn });
+      setBanRemainingSec(slip.cooldownSec);
+      return;
+    }
+
+    setSafetyNotice(null);
     onSendText(draft, expiration, replyTo);
     setDraft('');
     setReplyTo(undefined);
@@ -206,7 +255,8 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   };
 
   const handleIcebreakerTap = (starter: string) => {
-    if (snapshot.spamCooldownSec > 0) return;
+    if (snapshot.spamCooldownSec > 0 || banRemainingSec > 0) return;
+    setSafetyNotice(null);
     onSendText(starter, expiration);
   };
 
@@ -236,7 +286,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       {/* Privacy Indicators & Session Controls Header */}
       <section
         aria-label="Active Session Status and Safety Controls"
-        className="rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface)] px-3.5 py-2.5 flex flex-col gap-2 shrink-0"
+        className="glass-panel rounded-2xl px-3.5 py-2.5 flex flex-col gap-2 shrink-0"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -285,6 +335,25 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             </p>
           )}
         </div>
+
+        {snapshot.sharedInterests && snapshot.sharedInterests.length > 0 && (
+          <div
+            data-testid="shared-interests-bar"
+            className="flex flex-wrap items-center gap-1.5 text-[11px]"
+          >
+            <span className="text-[var(--text-muted)]">
+              {locale === 'en' ? 'Shared interests:' : 'মিল থাকা পছন্দ:'}
+            </span>
+            {snapshot.sharedInterests.map((tag) => (
+              <span
+                key={tag}
+                className="rounded-md border border-[var(--accent-connection)]/35 bg-[var(--accent-connection)]/12 px-2 py-0.5 font-medium text-[var(--accent-connection)]"
+              >
+                {locale === 'en' ? tag : INTEREST_LABELS_BN[tag] || tag}
+              </span>
+            ))}
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--text-primary)]/8 pt-2">
           <NetworkHealthIndicator health={snapshot.networkHealth} compact />
@@ -638,6 +707,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         networkHealth={snapshot.networkHealth}
         localStream={snapshot.localStream}
         remoteStream={snapshot.remoteStream}
+        turnConfigured={snapshot.turnConfigured}
         onAccept={onAcceptCall}
         onDecline={onDeclineCall}
         onEnd={onEndCall}
@@ -699,12 +769,12 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               <div
                 onCopy={(e) => e.preventDefault()}
                 onContextMenu={(e) => e.preventDefault()}
-                className={`no-copy-surface max-w-[85%] sm:max-w-[70%] rounded-2xl border ${
+                className={`no-copy-surface anim-bubble-in max-w-[85%] sm:max-w-[70%] rounded-2xl ${
                   compactLayout ? 'px-3 py-1.5 space-y-1' : 'px-4 py-2.5 space-y-1.5'
                 } ${
                   isSelf
-                    ? 'border-[var(--bubble-own-border)] bg-[var(--bubble-own)] text-[var(--text-primary)]'
-                    : 'border-[var(--text-primary)]/10 bg-[var(--bubble-stranger)] text-[var(--text-primary)]'
+                    ? 'glass-bubble-own text-[var(--text-primary)]'
+                    : 'glass-bubble-stranger text-[var(--text-primary)]'
                 }`}
               >
                 {msg.replyPreview && (
@@ -826,7 +896,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 {msg.reactions.length > 0 && (
                   <div className="flex flex-wrap gap-1 pt-0.5">
                     {msg.reactions.map((r, i) => (
-                      <span key={i} className="text-xs">
+                      <span key={`${msg.id}-r-${i}-${r.emoji}`} className="text-xs anim-reaction-pop inline-block">
                         {r.emoji}
                       </span>
                     ))}
@@ -838,10 +908,17 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         })}
 
         {snapshot.peerTyping && (
-          <p className="inline-flex items-center gap-1.5 text-xs text-[var(--accent-connection)] italic px-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-connection)] animate-pulse" aria-hidden="true" />
-            Stranger is typing…
-          </p>
+          <div
+            data-testid="typing-indicator"
+            className="inline-flex items-center gap-2 rounded-2xl glass-bubble-stranger px-3.5 py-2 text-xs text-[var(--accent-connection)]"
+          >
+            <span className="inline-flex items-center gap-1" aria-hidden="true">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-connection)] anim-typing-dot" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-connection)] anim-typing-dot" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-connection)] anim-typing-dot" />
+            </span>
+            <span>{locale === 'en' ? 'Stranger is typing…' : 'লিখছে…'}</span>
+          </div>
         )}
         <div ref={listEndRef} />
       </section>
@@ -886,7 +963,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       {/* Message Composer */}
       <form
         onSubmit={handleSend}
-        className="rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface)] p-3 space-y-2 shrink-0"
+        className="glass-panel rounded-2xl p-3 space-y-2 shrink-0"
       >
         {snapshot.spamCooldownSec > 0 && (
           <div
@@ -898,17 +975,59 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           </div>
         )}
 
-        {piiWarning.detected && (
+        {safetyNotice && (
+          <div
+            role="alert"
+            data-testid="safety-policy-notice"
+            className={`flex items-start justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] text-[var(--text-primary)] anim-fade-slide ${
+              safetyNotice.action === 'ban'
+                ? 'border-[var(--danger)]/45 bg-[var(--danger)]/12'
+                : 'border-[var(--status-wait)]/45 bg-[var(--status-wait)]/12'
+            }`}
+          >
+            <span className="flex items-start gap-2">
+              <ShieldAlert
+                className={`h-3.5 w-3.5 shrink-0 mt-0.5 ${
+                  safetyNotice.action === 'ban' ? 'text-[var(--danger)]' : 'text-[var(--status-wait)]'
+                }`}
+                aria-hidden="true"
+              />
+              <span>
+                {safetyNotice.message}
+                {banRemainingSec > 0 ? ` (${formatBanCountdownBn(banRemainingSec)})` : ''}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setSafetyNotice(null)}
+              aria-label="বার্তা বন্ধ করো"
+              className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        {piiWarning.detected && !safetyNotice && (
           <div
             role="alert"
             data-testid="pii-warning-banner"
-            className="flex items-start gap-2 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger)]/12 px-3 py-2 text-[11px] text-[var(--text-primary)]"
+            className="flex items-start gap-2 rounded-xl border border-[var(--status-wait)]/45 bg-[var(--status-wait)]/12 px-3 py-2 text-[11px] text-[var(--text-primary)]"
           >
-            <AlertTriangle className="h-3.5 w-3.5 text-[var(--danger)] shrink-0 mt-0.5" aria-hidden="true" />
+            <AlertTriangle className="h-3.5 w-3.5 text-[var(--status-wait)] shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              Safety reminder: possible personal info detected (
-              <strong>{piiWarning.reasons.join(', ')}</strong>). Avoid sharing personal details,
-              bKash numbers, social profiles, or addresses with strangers.
+              {locale === 'en' ? (
+                <>
+                  Heads up: personal info / contact request detected (
+                  <strong>{piiWarning.reasons.join(', ')}</strong>). Sharing or asking for phone numbers,
+                  FB/IG/WhatsApp, emails, or links is blocked here.
+                </>
+              ) : (
+                <>
+                  সাবধান: ব্যক্তিগত তথ্য বা আইডি চাওয়া/দেওয়া ধরা পড়েছে (
+                  <strong>{piiWarning.reasons.join(', ')}</strong>)। ফোন নম্বর, FB/IG/WhatsApp, ইমেইল বা লিংক পাঠানো বন্ধ আছে।
+                </>
+              )}
             </span>
           </div>
         )}
@@ -996,9 +1115,9 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
 
             <button
               type="submit"
-              disabled={!draft.trim() || snapshot.spamCooldownSec > 0}
+              disabled={!draft.trim() || snapshot.spamCooldownSec > 0 || banRemainingSec > 0}
               aria-label="Send encrypted message"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-connection)] px-4 py-2.5 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-connection-hover)] disabled:opacity-40 min-h-[44px] shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-connection)] px-4 py-2.5 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-connection-hover)] disabled:opacity-40 min-h-[44px] shrink-0 cursor-pointer anim-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-connection)]"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Send</span>
@@ -1040,7 +1159,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           aria-label={confirmAction === 'next' ? 'Confirm Next Stranger' : 'Confirm End Conversation'}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-[var(--text-primary)]/12 bg-[var(--surface)] p-5 space-y-4">
+          <div className="glass-panel w-full max-w-sm rounded-2xl p-5 space-y-4 anim-fade-slide">
             <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
               {confirmAction === 'next' ? 'Switch to Next Stranger?' : 'End this conversation?'}
             </h2>
@@ -1081,7 +1200,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           aria-label="Ephemeral Media Viewer"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-xl rounded-2xl border border-[var(--text-primary)]/15 bg-[var(--surface)] p-4 space-y-4">
+          <div className="glass-panel w-full max-w-xl rounded-2xl p-4 space-y-4 anim-fade-slide">
             <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
               <span>
                 Ephemeral {viewerMsg.media.mediaType} ·{' '}

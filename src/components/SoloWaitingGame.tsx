@@ -77,7 +77,7 @@ export const SoloWaitingGame: React.FC<SoloWaitingGameProps> = ({ locale }) => {
         : 'শুরু করতে ট্যাপ করো'
       : phase === 'waiting'
         ? locale === 'en'
-          ? 'Wait for amber glow…'
+          ? 'Wait for indigo glow…'
           : 'আলো জ্বললে ট্যাপ করো…'
         : phase === 'ready'
           ? locale === 'en'
@@ -95,7 +95,7 @@ export const SoloWaitingGame: React.FC<SoloWaitingGameProps> = ({ locale }) => {
   return (
     <div
       data-testid="solo-waiting-game"
-      className="rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] p-4 space-y-3 text-left"
+      className="glass-card rounded-2xl p-4 space-y-3 text-left"
     >
       {/* Rotating activity switcher */}
       <div className="grid grid-cols-3 gap-1.5" role="tablist" aria-label="অপেক্ষার সময় মজার কিছু">

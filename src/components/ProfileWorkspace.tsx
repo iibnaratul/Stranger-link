@@ -5,6 +5,7 @@ import {
   RefreshCw,
   Shield,
   ShieldAlert,
+  Sparkles,
   Trash2,
   User,
 } from 'lucide-react';
@@ -40,6 +41,7 @@ interface ProfileWorkspaceProps {
   onOpenRules: () => void;
   onOpenArchitecture: () => void;
   onOpenAdmin: () => void;
+  onOpenWhatsNew?: () => void;
 }
 
 export const ProfileWorkspace: React.FC<ProfileWorkspaceProps> = ({
@@ -60,6 +62,7 @@ export const ProfileWorkspace: React.FC<ProfileWorkspaceProps> = ({
   onOpenRules,
   onOpenArchitecture,
   onOpenAdmin,
+  onOpenWhatsNew,
 }) => {
   const [moodInput, setMoodInput] = useState(identity.mood);
   const [rerollMsg, setRerollMsg] = useState<string | null>(null);
@@ -92,7 +95,7 @@ export const ProfileWorkspace: React.FC<ProfileWorkspaceProps> = ({
 
   return (
     <main
-      className="mx-auto max-w-2xl px-3.5 sm:px-6 pt-4 pb-24 md:pb-10 space-y-4 min-h-[calc(100vh-3.5rem)]"
+      className="mx-auto max-w-2xl px-3.5 sm:px-6 pt-4 pb-24 md:pb-10 space-y-4 min-h-[calc(100vh-3.5rem)] anim-fade-slide"
       data-testid="profile-workspace"
     >
       <header className="space-y-1">
@@ -106,7 +109,7 @@ export const ProfileWorkspace: React.FC<ProfileWorkspaceProps> = ({
       </header>
 
       {/* Daily Alias Card */}
-      <section className="rounded-2xl border border-[var(--accent-connection)]/30 bg-[var(--surface)] p-5 space-y-4">
+      <section className="glass-panel rounded-2xl border border-[var(--accent-connection)]/30 p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1 min-w-0">
             <p className="text-[11px] text-[var(--text-muted)]">আজকের অস্থায়ী নাম</p>
@@ -206,7 +209,7 @@ export const ProfileWorkspace: React.FC<ProfileWorkspaceProps> = ({
         ].map((stat) => (
           <div
             key={stat.label}
-            className="rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface)] p-3.5 text-center"
+            className="glass-card rounded-2xl p-3.5 text-center"
           >
             <p className="font-mono-tabular text-xl font-semibold text-[var(--accent-connection)]">
               {toBanglaDigits(stat.value)}
@@ -217,7 +220,7 @@ export const ProfileWorkspace: React.FC<ProfileWorkspaceProps> = ({
       </section>
 
       {/* My Posts Today */}
-      <section className="rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface)] p-4 space-y-3">
+      <section className="glass-card rounded-2xl p-4 space-y-3">
         <h2 className="text-sm font-semibold text-[var(--text-primary)]">আজকের আমার পোস্ট ({toBanglaDigits(myPostsToday.length)})</h2>
         {myPostsToday.length === 0 ? (
           <p className="text-xs text-[var(--text-muted)]">আজকে এখনো ছায়ায় কিছু পোস্ট করোনি।</p>
@@ -239,7 +242,7 @@ export const ProfileWorkspace: React.FC<ProfileWorkspaceProps> = ({
       </section>
 
       {/* Unified Settings */}
-      <section className="rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface)] p-4 space-y-4">
+      <section className="glass-card rounded-2xl p-4 space-y-4">
         <h2 className="text-sm font-semibold text-[var(--text-primary)]">সেটিংস ও নিরাপত্তা</h2>
 
         {/* Language */}
@@ -389,15 +392,26 @@ export const ProfileWorkspace: React.FC<ProfileWorkspaceProps> = ({
       </section>
 
       {/* Honest storage note & Quick links */}
-      <section className="rounded-2xl border border-[var(--text-primary)]/10 bg-[var(--surface)] p-4 space-y-3 text-xs text-[var(--text-muted)]">
+      <section className="glass-card rounded-2xl p-4 space-y-3 text-xs text-[var(--text-muted)]">
         <p className="leading-relaxed">
           <strong className="text-[var(--text-primary)]">সৎ স্টোরেজ নোট:</strong> এই অ্যাপে কোনো স্থায়ী ডেটাবেস নেই। সার্ভার রিস্টার্ট বা স্লিপ করলে সব পোস্ট ও কাউন্টার রিসেট হয়ে যায়। তোমার পরিসংখ্যান শুধু তোমার ফোনেই জমা থাকে।
         </p>
         <div className="flex flex-wrap gap-2">
+          {onOpenWhatsNew && (
+            <button
+              type="button"
+              data-testid="profile-whats-new-btn"
+              onClick={onOpenWhatsNew}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent-connection)]/35 bg-[var(--surface-elevated)] px-3 py-2 text-xs text-[var(--accent-connection)] min-h-[48px] cursor-pointer anim-press"
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              {locale === 'en' ? "What's New" : 'নতুন কী এসেছে'}
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenRules}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3 py-2 text-xs text-[var(--text-primary)] min-h-[42px] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3 py-2 text-xs text-[var(--text-primary)] min-h-[48px] cursor-pointer anim-press"
           >
             <BookOpen className="h-3.5 w-3.5 text-[var(--accent-connection)]" aria-hidden="true" />
             নিয়মাবলি (বাংলা)
@@ -405,7 +419,7 @@ export const ProfileWorkspace: React.FC<ProfileWorkspaceProps> = ({
           <button
             type="button"
             onClick={onOpenArchitecture}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3 py-2 text-xs text-[var(--text-primary)] min-h-[42px] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--text-primary)]/12 bg-[var(--surface-elevated)] px-3 py-2 text-xs text-[var(--text-primary)] min-h-[48px] cursor-pointer anim-press"
           >
             <Shield className="h-3.5 w-3.5 text-[var(--accent-connection)]" aria-hidden="true" />
             নিরাপত্তা ও সীমাবদ্ধতা
@@ -414,7 +428,7 @@ export const ProfileWorkspace: React.FC<ProfileWorkspaceProps> = ({
             type="button"
             onClick={onOpenAdmin}
             data-testid="open-admin-btn"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] px-3 py-2 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] min-h-[42px] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--text-primary)]/10 bg-[var(--surface-elevated)] px-3 py-2 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] min-h-[48px] cursor-pointer anim-press"
           >
             <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
             অ্যাডমিন মডারেশন
